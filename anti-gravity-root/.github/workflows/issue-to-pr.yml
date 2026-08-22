@@ -1,0 +1,47 @@
+name: issue-to-pr
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: issue-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  factory:
+    runs-on: ubuntu-latest
+    # Opt-in: only issues labelled factory / factory-dry trigger automation.
+    if: contains(github.event.issue.labels.*.name, 'factory') || contains(github.event.issue.labels.*.name, 'factory-dry')
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Determine mode from labels
+        id: mode
+        run: |
+          if jq -r '.issue.labels[].name' "$GITHUB_EVENT_PATH" | grep -q 'factory-dry'; then
+            echo "mode=branch" >> "$GITHUB_OUTPUT"
+          else
+            echo "mode=pr" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Run factory and open PR
+        run: |
+          python3 anti-gravity-root/scripts/issue_bridge.py \
+            --event "$GITHUB_EVENT_PATH" \
+            --repo "$GITHUB_WORKSPACE" \
+            --db "$RUNNER_TEMP/jobs.db" \
+            --mode "${{ steps.mode.outputs.mode }}" \
+            --no-dry \
+            --gh gh
+      - name: Surface result
+        if: always()
+        run: echo "issue-bridge run finished (see issue comments / PRs for outcome)"

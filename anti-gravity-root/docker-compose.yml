@@ -1,0 +1,25 @@
+services:
+  terminus:
+    build: .
+    ports:
+      - "8765:8765"
+    environment:
+      AG_CONTROL_TOKEN: ${AG_CONTROL_TOKEN:?set AG_CONTROL_TOKEN}
+      AG_CONTROL_RATE_LIMIT: "120"
+      AG_DB_PATH: /app/workspaces/jobs.db
+      AG_JOB_WALL_MS: "1200000"
+    volumes:
+      - terminus-data:/app/workspaces
+      - terminus-logs:/app/research/validation-logs
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8765/healthz', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+
+volumes:
+  terminus-data:
+  terminus-logs:

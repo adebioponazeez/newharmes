@@ -1,0 +1,262 @@
+{
+  "name": "anti-gravity-root",
+  "version": "0.7.0",
+  "schema_version": "1.0",
+  "grounding": {
+    "basis": "Verified 2026-08-22 via GitHub REST API and primary sources. No claim is accepted on self-report alone.",
+    "star_data_snapshot": "2026-08-22T00:00:00Z",
+    "max_single_repo_stars": 541980,
+    "repos_over_100k_stars": 125,
+    "sum_top20_star_repos": 6735542,
+    "note": "There is no 200M-star repository. Largest is ~542k stars (codecrafters-io/build-your-own-x). All targets are anchored to real, verified repositories and standards.",
+    "new_2026_sources": [
+      {
+        "id": "KSI",
+        "citation": "arXiv:2607.19592",
+        "repo": "github.com/recursive-knowledge/KSI",
+        "pattern": "knowledge-centric self-improvement: agents disposable, curated shared knowledge persists"
+      },
+      {
+        "id": "MetaSkill-Evolve",
+        "citation": "arXiv:2607.05297",
+        "pattern": "bounded recursive self-improvement: improvement operator applied to itself with bounds"
+      },
+      {
+        "id": "MCP-stdio",
+        "citation": "Model Context Protocol spec 2025-11-25 (AAIF)",
+        "pattern": "real JSON-RPC stdio transport: initialize/tools, zero-dep client+server"
+      }
+    ]
+  },
+  "layers": [
+    {
+      "layer": 1,
+      "name": "Kernel-Root",
+      "impl": "anti-gravity-root/kernel/",
+      "verified_by": [
+        "engine tests",
+        "cargo test (CI)"
+      ]
+    },
+    {
+      "layer": 2,
+      "name": "Runtime & Execution",
+      "impl": "anti-gravity-root/runtime/",
+      "verified_by": [
+        "scoped workspace creation",
+        "resource-budget guards"
+      ]
+    },
+    {
+      "layer": 3,
+      "name": "Agentic Protocols",
+      "impl": "anti-gravity-root/protocols/base/",
+      "verified_by": [
+        "MCP-shaped envelopes",
+        "A2A-shaped task/artifact model"
+      ]
+    },
+    {
+      "layer": 4,
+      "name": "Meta-Protocols",
+      "impl": "anti-gravity-root/protocols/meta/",
+      "verified_by": [
+        "contract registry",
+        "evolution + versioned distill hash"
+      ]
+    },
+    {
+      "layer": 5,
+      "name": "Factory & Orchestration Engines",
+      "impl": "anti-gravity-root/factories/codegen/",
+      "verified_by": [
+        "event-driven job loop",
+        "manager/specialists/verifier",
+        "budget caps + retries"
+      ]
+    },
+    {
+      "layer": 6,
+      "name": "Application & Product Layer",
+      "impl": "anti-gravity-root/factories/agent-factory/",
+      "verified_by": [
+        "pluggable backends (dry-run reference)"
+      ]
+    },
+    {
+      "layer": 7,
+      "name": "Meta-Architect & Cross-Workspace",
+      "impl": "anti-gravity-root/factories/meta-factory/ + workspaces/terminus-bridge/",
+      "verified_by": [
+        "multi-workspace sync contract and manifest generation"
+      ]
+    },
+    {
+      "layer": "L4+",
+      "name": "Gated Protocol Evolution",
+      "impl": "protocols/meta/evolution.py",
+      "verified_by": [
+        "test_evolution.py (10 tests)",
+        "NFR-GOV-01"
+      ]
+    },
+    {
+      "layer": "L5+",
+      "name": "Topology Engine",
+      "impl": "protocols/orchestration/topologies.py",
+      "verified_by": [
+        "test_topologies.py (10 tests): supervisor/hierarchical/swarm/pipeline/consensus, quorum, budget"
+      ]
+    },
+    {
+      "layer": "L7",
+      "name": "Knowledge Layer",
+      "impl": "engine/knowledge.py",
+      "verified_by": [
+        "test_knowledge.py (5 tests): dedup, ranking, prune, persistence"
+      ]
+    },
+    {
+      "layer": "L7",
+      "name": "Terminus Bridge",
+      "impl": "factories/meta_factory/terminus_bridge.py",
+      "verified_by": [
+        "test_meta_factory.py: publish/pull/conflict/resolve, ledger persistence"
+      ]
+    },
+    {
+      "layer": "L7",
+      "name": "Recursive Meta-Factory",
+      "impl": "factories/meta_factory/meta_factory.py",
+      "verified_by": [
+        "test_meta_factory.py: depth cap, fanout cap, cycle detection, isolation, knowledge accumulation"
+      ]
+    },
+    {
+      "layer": "L6",
+      "name": "Agent Factory",
+      "impl": "factories/agent_factory/agent_factory.py",
+      "verified_by": [
+        "test_meta_factory.py: kernel-minted teams, default-deny, unknown roles rejected"
+      ]
+    },
+    {
+      "layer": "L12",
+      "name": "Scale Harness",
+      "impl": "scripts/scale-run.py",
+      "verified_by": [
+        "measured 806 jobs/s across 4 workspaces @ concurrency 12, 0 denied, 5/5 topologies, 4/4 sync"
+      ]
+    },
+    {
+      "layer": "L3+",
+      "name": "Real MCP Transport",
+      "impl": "protocols/base/mcp_stdio.py + scripts/demo_mcp_server.py + factories/codegen/mcp_backend.py",
+      "verified_by": [
+        "test_mcp.py (6 tests): end-to-end factory over stdio, retries, recursive meta-factory"
+      ]
+    },
+    {
+      "layer": "L4+",
+      "name": "Verification Judges",
+      "impl": "protocols/verification/judges.py",
+      "verified_by": [
+        "test_judges.py (9 tests): consensus, JSD drift, Goodhart, factory judge gate"
+      ]
+    },
+    {
+      "layer": "L7",
+      "name": "Vector Search Seam",
+      "impl": "engine/vectors.py",
+      "verified_by": [
+        "test_vectors.py (5 tests): deterministic ranking, fallback"
+      ]
+    },
+    {
+      "layer": "L4+",
+      "name": "Persistent Evolution Registry",
+      "impl": "protocols/meta/registry.py",
+      "verified_by": [
+        "test_registry_http.py: persistence, review-only-approve, gate mirror"
+      ]
+    },
+    {
+      "layer": "L7",
+      "name": "Terminus Control Plane",
+      "impl": "factories/meta_factory/terminus_http.py + scripts/serve-terminus.py",
+      "verified_by": [
+        "test_registry_http.py: dashboard, HTTP review, A2A, real-socket smoke"
+      ]
+    },
+    {
+      "layer": "L6+",
+      "name": "External Judges",
+      "impl": "protocols/verification/http_judge.py",
+      "verified_by": [
+        "test_http_judge.py: RuleJudge, OpenAI-compatible fail-closed, stub server"
+      ]
+    }
+  ],
+  "policy": {
+    "file": "anti-gravity-root/kernel/policy.json",
+    "single_source_of_truth": true
+  },
+  "nfr_spec": "anti-gravity-root/docs/NFR-SPEC.md",
+  "kpi_dashboard": "anti-gravity-root/docs/KPI-DASHBOARD.md",
+  "grounding_report": "anti-gravity-root/docs/GROUNDING-REPORT.md",
+  "acceptance_conditions": [
+    "All Python tests green with no third-party runtime dependencies (stdlib only).",
+    "Rust crate has zero external dependencies (std only) and compiles clean in CI.",
+    "Default-deny enforced: unlisted capability is rejected before execution.",
+    "Capability tokens expire; expired tokens are rejected by the scheduler.",
+    "Contract pre/postconditions checked at role boundaries.",
+    "Every job emits an end-to-end trace and metric; secrets are redacted from logs.",
+    "Budget caps abort jobs deterministically (no infinite spend).",
+    "Independent verifier must approve before a job is marked merged.",
+    "Recursion bounded by depth+fanout caps; cycles detected and contained.",
+    "Protocol evolution requires an explicit reviewer decision (no silent self-modification).",
+    "Cross-workspace sync detects divergence and blocks pull until resolved.",
+    "All five topologies must pass with zero denied syscalls and budget adherence.",
+    "A software job must complete over the REAL MCP stdio transport (not a mock) in CI.",
+    "Judge/drift/Goodhart signals must be structured and auditable.",
+    "Vector search must be deterministic without external model dependencies."
+  ],
+  "status": "L12 + production hardening + GitHub-native issue->PR automation (label-gated workflow, durable, idempotent). PR #1 open.",
+  "roadmap": {
+    "v1": {
+      "status": "complete",
+      "what": "kernel + base protocols + single-factory job"
+    },
+    "v2": {
+      "status": "complete",
+      "what": "meta-protocol gated evolution + Terminus multi-workspace sync + knowledge layer"
+    },
+    "v3": {
+      "status": "complete",
+      "what": "bounded recursive meta-factory (factories spawning factories) + topology engine + scale harness"
+    },
+    "l12_total": "All layers implemented, 87/87 tests green, measured scale baseline captured in docs/KPI-DASHBOARD.md"
+  },
+  "eval": {
+    "command": "python3 scripts/eval-production.py --full",
+    "profile": "full",
+    "report": "research/validation-logs/prod-eval-20260822T123207Z.json",
+    "score": "26/27 PASS (Rust SKIP -> CI)",
+    "hardening_gates": [
+      "prod.durable",
+      "prod.deadline",
+      "prod.auth",
+      "prod.llm_backend",
+      "prod.deploy"
+    ]
+  },
+  "automation": {
+    "issue_to_pr": ".github/workflows/issue-to-pr.yml",
+    "bridge": "scripts/issue_bridge.py",
+    "labels": {
+      "factory": "open PR",
+      "factory-dry": "branch only"
+    },
+    "idempotency": "job_id issue-<n> in durable JobStore; concurrency group per issue"
+  }
+}

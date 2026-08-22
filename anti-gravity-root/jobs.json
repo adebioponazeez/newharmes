@@ -1,0 +1,5 @@
+[
+  { "id": "kernel-v1",      "desc": "multi-agent kernel scheduler with default-deny capabilities" },
+  { "id": "meta-protocol",  "desc": "self-evolving contract layer with deterministic distillation" },
+  { "id": "factory-v2",     "desc": "event-driven software factory with independent verification" }
+]

@@ -1,0 +1,67 @@
+{
+  "snapshot": "2026-08-22",
+  "method": "github.com REST API (GET /repos/{owner}/{repo}), unauthenticated",
+  "headline_facts": {
+    "no_repo_has_200m_stars": "Verified: largest repo on GitHub is codecrafters-io/build-your-own-x at 541,980 stars (2026-08-22). A '200M star repo' does not exist; total stars of the top-20 >100k repos is ~6.7M.",
+    "repos_with_over_100k_stars": 125,
+    "sum_top20_star_repos": 6735542,
+    "implication": "Grounding target: anchor to the ~125 verified >100k-star repos, and specifically to the agentic framework cohort below."
+  },
+  "top20_over_100k": [
+    { "repo": "codecrafters-io/build-your-own-x", "stars": 541980 },
+    { "repo": "sindresorhus/awesome", "stars": 498774 },
+    { "repo": "public-apis/public-apis", "stars": 468228 },
+    { "repo": "freeCodeCamp/freeCodeCamp", "stars": 454434 },
+    { "repo": "EbookFoundation/free-programming-books", "stars": 394982 },
+    { "repo": "openclaw/openclaw", "stars": 387081 },
+    { "repo": "donnemartin/system-design-primer", "stars": 365357 },
+    { "repo": "nilbuild/developer-roadmap", "stars": 365118 },
+    { "repo": "jwasham/coding-interview-university", "stars": 359465 },
+    { "repo": "vinta/awesome-python", "stars": 315428 },
+    { "repo": "awesome-selfhosted/awesome-selfhosted", "stars": 314238 },
+    { "repo": "practical-tutorials/project-based-learning", "stars": 280301 },
+    { "repo": "996icu/996.ICU", "stars": 276740 },
+    { "repo": "obra/superpowers", "stars": 275815 },
+    { "repo": "react/react", "stars": 247618 },
+    { "repo": "torvalds/linux", "stars": 243761 },
+    { "repo": "affaan-m/ECC", "stars": 241920 },
+    { "repo": "trimstray/the-book-of-secret-knowledge", "stars": 239757 },
+    { "repo": "NousResearch/hermes-agent", "stars": 234143 },
+    { "repo": "mattpocock/skills", "stars": 230402 }
+  ],
+  "agentic_framework_cohort": [
+    { "repo": "anthropics/claude-code", "stars": 142345, "pattern": "terminal agentic coding tool; goals/loops/hooks/sandboxes" },
+    { "repo": "openai/codex", "stars": 111914, "pattern": "lightweight coding agent; source-control-native workflows" },
+    { "repo": "FoundationAgents/MetaGPT", "stars": 69943, "pattern": "role-based software-company SOP pipeline" },
+    { "repo": "microsoft/autogen", "stars": 60567, "pattern": "programming framework for agentic AI" },
+    { "repo": "crewAIInc/crewAI", "stars": 57452, "pattern": "role-playing, autonomous agent crews" },
+    { "repo": "langchain-ai/langgraph", "stars": 40217, "pattern": "stateful graphs, durable execution" },
+    { "repo": "openai/openai-agents-python", "stars": 28853, "pattern": "lightweight multi-agent orchestration" },
+    { "repo": "a2aproject/A2A", "stars": 25453, "pattern": "agent-to-agent protocol (AgentCard, Task, Artifact)" },
+    { "repo": "e2b-dev/E2B", "stars": 13512, "pattern": "secure sandboxed execution environments" },
+    { "repo": "microsoft/agent-framework", "stars": 13038, "pattern": "build/orchestrate/deploy multi-agent apps" },
+    { "repo": "modelcontextprotocol/modelcontextprotocol", "stars": 9024, "pattern": "MCP spec - donated to Linux Foundation AAIF 2025-12-09" },
+    { "repo": "agiresearch/AIOS", "stars": 6267, "pattern": "LLM agent OS kernel: scheduler, context/memory/storage/tool managers, access manager" },
+    { "repo": "ag2ai/ag2", "stars": 4883, "pattern": "AG2 (formerly AutoGen): open-source AgentOS" }
+  ],
+  "standards": [
+    { "name": "MCP", "status": "donated to Linux Foundation Agentic AI Foundation (AAIF) on 2025-12-09; spec revision 2025-11-25; co-founded with OpenAI and Block; platinum members incl. Google, Microsoft, AWS, Cloudflare, Bloomberg" },
+    { "name": "A2A", "status": "Google-donated open protocol; repo a2aproject/A2A (v0.3.x); AgentCard at /.well-known/agent-card" },
+    { "name": "AGENTS.md", "status": "AAIF founding project (OpenAI)" }
+  ],
+  "research_papers_verified": [
+    { "id": "AIOS", "citation": "arXiv:2403.16971", "status": "verified", "key_claims": ["LLM-agent kernel", "agent scheduler with centralized queues", "context/memory/storage/tool managers", "access manager (default-deny style checks)", "AIOS-Agent SDK", "up to 2.1x faster execution in experiments"] }
+  ],
+  "research_papers_flagged": [
+    { "id": "Qualixar OS", "citation": "arXiv:2604.06392 + github.com/qualixar/qualixar-os", "status": "real but NEW + self-reported",
+      "note": "Preprint/launch artifact (2026-04). Claims like 'Eval accuracy 100%' are self-reported and NOT independently verified. We borrow patterns (behavioral contracts, consensus judges, topology builder) but treat metrics as unverified." },
+    { "id": "SEMAP", "citation": "emergentmind.com/topics/se-agent (protocol-driven methodology, 2025-10)", "status": "real methodology, not a repo",
+      "note": "Value: explicit pre/post contracts between agents. Grounded in our contract layer as declarative JSON conditions." }
+  ],
+  "industry_evidence_verified": [
+    { "id": "Meta DevMate", "claim": "agents submit >50% of Meta's code changes; 200-300 agents; ~40,000 engineers", "source": "Guild.ai interview with DevMate creator + Meta earnings commentary (2026-02/03)",
+      "status": "verified as reported (podcast/blog, not peer-reviewed audit)", "lesson": "operate agents at the SOURCE-CONTROL layer (issues->PRs), not inside editors" },
+    { "id": "Linux isolation", "claim": "namespaces/cgroups/seccomp/Landlock enforce policy without root", "source": "wavect.io 'Linux for AI Agents' 2026-08-12; Sandlock (2026) combines Landlock + seccomp-bpf + narrow supervisor",
+      "status": "verified", "lesson": "kernel-enforced isolation + policy at syscall boundary" }
+  ]
+}
