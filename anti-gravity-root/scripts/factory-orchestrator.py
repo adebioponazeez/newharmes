@@ -4,18 +4,20 @@
 Usage:
     python3 scripts/factory-orchestrator.py --jobs jobs.json
     python3 scripts/factory-orchestrator.py --job kernel-v1 "multi-agent scheduler"
+    python3 scripts/factory-orchestrator.py --meta --jobs jobs.json   # recursive (L7)
+    python3 scripts/factory-orchestrator.py --topology swarm          # simulation
+    python3 scripts/factory-orchestrator.py --backend mcp --jobs jobs.json
+        # real MCP stdio transport; --mcp-cmd points at any conformance server
 
-Every job runs through the kernel gate + contracts + independent verification,
-writes artifacts into workspaces/project-specific/<issue>-<job>/ and appends a
-validation log under research/validation-logs/.  Deterministic offline backend
-by default (plug-and-play); swap FactoryBackend for a live MCP/A2A backend
-without touching this script.
+Every job runs through the kernel gate + contracts + independent verification
+and records evidence under research/validation-logs/.
 """
 from __future__ import annotations
 
 import argparse
 import asyncio
 import json
+import shlex
 import sys
 import time
 from datetime import datetime, timezone
@@ -27,7 +29,33 @@ sys.path.insert(0, str(ROOT))
 from factories.codegen.software_factory import SoftwareFactory  # noqa: E402
 
 
-async def run_batch(factory: SoftwareFactory, jobs: list[dict]) -> list[dict]:
+async def _make_backend(args: argparse.Namespace):
+    """Backend seam: dry reference or a real MCP stdio server."""
+    if args.backend == "mcp":
+        from factories.codegen.mcp_backend import McpFactoryBackend
+        from protocols.base.mcp_stdio import McpStdioClient
+        command = shlex.split(args.mcp_cmd)
+        print(f"[backend] MCP stdio: {command}", flush=True)
+        client = McpStdioClient(command, cwd=ROOT)
+        await client.connect()
+        tools = await client.tools_list()
+        print(f"[backend] connected to {client.server_info.get('name', '?')} "
+              f"tools={[t['name'] for t in tools]}", flush=True)
+        return McpFactoryBackend(client), client
+    return None, None
+
+
+async def execute(args: argparse.Namespace, jobs: list[dict], backend, client) -> int:
+    if args.meta:
+        from factories.meta_factory.meta_factory import MetaFactory
+        factory = MetaFactory(root=args.root, backend=backend)
+        reports = [await factory.run(job) for job in jobs]
+        print(json.dumps({"mode": "meta-factory",
+                          "runs": [r.to_dict() for r in reports]}, indent=2))
+        return 0
+
+    from factories.codegen.software_factory import DryRunBackend
+    factory = SoftwareFactory(root=args.root, backend=backend or DryRunBackend())
     reports = []
     for job in jobs:
         report = await factory.run_job(job)
@@ -41,7 +69,24 @@ async def run_batch(factory: SoftwareFactory, jobs: list[dict]) -> list[dict]:
               f"hash={report.protocol_hash} artifacts={len(report.artifacts_written)}")
         if report.error:
             print(f"    error: {report.error}")
-    return reports
+
+    log_dir = ROOT / "research" / "validation-logs"
+    log_dir.mkdir(parents=True, exist_ok=True)
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    log = {
+        "run_id": f"orchestrator-{stamp}",
+        "backend": args.backend,
+        "policy_fingerprint": factory.policy.fingerprint(),
+        "protocol_hash": factory.meta.distill().hash,
+        "jobs": reports,
+        "metrics": factory.metrics.snapshot(),
+        "audit_events": len(factory.tracer.events),
+    }
+    out = log_dir / f"run-{stamp}.json"
+    out.write_text(json.dumps(log, indent=2) + "\n")
+    print(f"\nvalidation log: {out.relative_to(ROOT)}")
+    print(f"jobs: {len(reports)} merged={sum(1 for r in reports if r['merged'])}")
+    return 0
 
 
 def main() -> int:
@@ -49,8 +94,11 @@ def main() -> int:
     ap.add_argument("--jobs", type=Path, help="JSON file with a list of issue objects")
     ap.add_argument("--job", nargs=2, metavar=("ID", "DESC"), help="run a single job")
     ap.add_argument("--root", type=Path, default=Path("workspaces"), help="workspace root")
-    ap.add_argument("--meta", action="store_true",
-                    help="L7 mode: run jobs through the recursive MetaFactory")
+    ap.add_argument("--meta", action="store_true", help="L7 recursive MetaFactory mode")
+    ap.add_argument("--backend", choices=["dry", "mcp"], default="dry",
+                    help="backend seam (dry = deterministic reference)")
+    ap.add_argument("--mcp-cmd", default="python3 scripts/demo_mcp_server.py",
+                    help="MCP server command (stdio transport)")
     ap.add_argument("--topology", choices=["supervisor", "hierarchical", "swarm",
                                            "pipeline", "consensus"],
                     help="run a single topology simulation")
@@ -74,32 +122,15 @@ def main() -> int:
         ap.print_help()
         return 2
 
-    if args.meta:
-        from factories.meta_factory.meta_factory import MetaFactory
-        factory = MetaFactory(root=args.root)
-        reports = [asyncio.run(factory.run(job)).to_dict() for job in jobs]
-        print(json.dumps({"mode": "meta-factory", "runs": reports}, indent=2))
-        return 0
+    async def _run() -> int:
+        backend, client = await _make_backend(args)
+        try:
+            return await execute(args, jobs, backend, client)
+        finally:
+            if client is not None:
+                await client.close()
 
-    factory = SoftwareFactory(root=args.root)
-    reports = asyncio.run(run_batch(factory, jobs))
-
-    log_dir = ROOT / "research" / "validation-logs"
-    log_dir.mkdir(parents=True, exist_ok=True)
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    log = {
-        "run_id": f"orchestrator-{stamp}",
-        "policy_fingerprint": factory.policy.fingerprint(),
-        "protocol_hash": factory.meta.distill().hash,
-        "jobs": reports,
-        "metrics": factory.metrics.snapshot(),
-        "audit_events": len(factory.tracer.events),
-    }
-    out = log_dir / f"run-{stamp}.json"
-    out.write_text(json.dumps(log, indent=2) + "\n")
-    print(f"\nvalidation log: {out.relative_to(ROOT)}")
-    print(f"jobs: {len(reports)} merged={sum(1 for r in reports if r['merged'])}")
-    return 0
+    return asyncio.run(_run())
 
 
 if __name__ == "__main__":

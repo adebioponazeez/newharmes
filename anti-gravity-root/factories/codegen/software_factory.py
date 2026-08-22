@@ -26,7 +26,7 @@ import time
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from engine.kernel import CapabilityToken, KernelEngine, KernelError
 from engine.policy import default_policy
@@ -235,6 +235,7 @@ class SoftwareFactory:
         tracer: Tracer | None = None,
         metrics: Metrics | None = None,
         meta: MetaProtocol | None = None,
+        judge: Callable[[dict[str, Any]], dict[str, Any]] | None = None,
     ) -> None:
         self.root = Path(root).resolve()
         self.backend = backend or DryRunBackend()
@@ -243,6 +244,7 @@ class SoftwareFactory:
         self.tracer = tracer or self.kernel.tracer
         self.metrics = metrics or self.kernel.metrics
         self.meta = meta or MetaProtocol()
+        self.judge = judge  # optional external/consensus judge (independent layer)
         for role, contract in META_CONTRACTS.items():
             self.meta.register_contract(role, contract)
         self._jobs: dict[str, JobReport] = {}
@@ -286,8 +288,28 @@ class SoftwareFactory:
                 job_id=job_id, trace_id=trace_id, label="verify")
             self._contract_gate("verifier", {"plan": plan, "result": verification})
 
+            # Independent external/consensus judge (optional layer on top of the
+            # verifier role): its verdict ANDs with the backend verdict.
+            judge_block: dict[str, Any] = {}
+            if self.judge is not None:
+                judge_block = self.judge({
+                    "plan": plan, "results": results,
+                    "verification": verification,
+                    "issue": issue, "job_id": job_id,
+                })
+                verification = {**verification, "judge": judge_block}
+                self.tracer.emit("factory.judge.verdict", trace_id=trace_id,
+                                 job_id=job_id,
+                                 approved=bool(judge_block.get("approved", True)),
+                                 reason=judge_block.get("reason", ""))
+                self.metrics.inc(
+                    "factory.judge.approved" if bool(judge_block.get("approved", True))
+                    else "factory.judge.rejected")
+
             written = self._write_artifacts(workspace, results, job_id, trace_id)
             ok = bool(verification.get("ok")) and all(r.get("ok") for r in results.values())
+            if self.judge is not None:
+                ok = ok and bool(judge_block.get("approved", True))
             if ok:
                 status = "merged"
                 self.metrics.inc("factory.jobs.merged")
@@ -312,6 +334,7 @@ class SoftwareFactory:
                 "ok": ok,
                 "checks": verification.get("checks", {}),
                 "reason": verification.get("reason", abort_reason),
+                "judge": verification.get("judge", {}),
             },
             merged=ok and status == "merged",
             protocol_hash=blueprint.hash,

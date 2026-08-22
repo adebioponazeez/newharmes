@@ -46,6 +46,8 @@ interoperability standards (MCP, A2A), not to an imaginary 200M-star repo.
 | 17 | A2A spec revision used | ✅ | `0.3.0` |
 | 18 | Knowledge-centric self-improvement (three-layer accumulation: model/harness/context) | ✅ | **arXiv:2607.19592** (Jul 2026, code `recursive-knowledge/KSI`): the persistent object is a curated shared knowledge base; agents stay generic/disposable. We implement the *context* layer (evidence + distilled lessons) persistently; model and harness are never mutated |
 | 19 | Recursive self-improvement / factories spawning factories | ✅⚠️ | **arXiv:2607.05297** MetaSkill-Evolve (Jul 2026): recursion is **bounded** and the improvement operator is a first-class object. We implement bounded recursion (depth 3, fanout 4, cycle detection) — unbounded RSI is not a production pattern yet |
+| 20 | Real MCP transport (not just shaped messages) | ✅ | Implemented the actual MCP stdio wire format (JSON-RPC 2.0, `initialize` 2025-11-25, `tools/list`, `tools/call`) with an in-repo reference server. The factory now runs end-to-end **over the protocol** — tests exercise the real transport, not a mock |
+| 21 | Consensus judges / drift monitoring | ⚠️ patterns, ✅ machinery | Qualixar OS + AgentAssert describe judge pipelines and Goodhart/drift detection. Their *metrics* are self-reported and excluded; we implement the machinery (majority consensus, JSD drift, Goodhart-style signal) as deterministic tested code |
 
 ## 3. What we built instead of vague claims
 

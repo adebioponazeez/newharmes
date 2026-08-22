@@ -93,18 +93,37 @@ v3 (bounded recursive meta-factory + topology engine + scale harness).
   evidence and can be proposed for evolution — but only a reviewer can
   activate it.
 
-## Plugin seam (L6 plug-and-play)
+## Plugin seam (L6 plug-and-play) — two shipping backends
 
 ```python
-class FactoryBackend(ABC):
-    async def plan(self, issue) -> dict: ...
-    async def execute(self, role, plan, workspace) -> dict: ...
-    async def verify(self, plan, results, workspace) -> dict: ...
+# 1) Deterministic reference (tests, offline, CI)
+backend = DryRunBackend()
 
-factory = SoftwareFactory(root="workspaces",
-                          backend=LiveMcpA2ABackend(),   # <-- your swap
-                          kernel=kernel)                  # shared gate
+# 2) REAL MCP server over stdio (production hook, zero deps)
+async with McpStdioClient(["python3", "scripts/demo_mcp_server.py"]) as client:
+    backend = McpFactoryBackend(client)          # tools/call over MCP wire
+    factory = SoftwareFactory(root="workspaces", backend=backend, kernel=kernel)
+
+# 3) Independent judges on top of any backend
+from protocols.verification.judges import consensus_judge, DriftMonitor
+factory = SoftwareFactory(root="workspaces", backend=backend,
+                          judge=consensus_judge([("tech", judge_fn), ("sec", judge_fn)]))
+
+# 4) Vector search on the knowledge store (deterministic, swappable embedder)
+from engine.vectors import HashingVectorizer
+store = KnowledgeStore(path="research/knowledge/kb.jsonl",
+                       vectorizer=HashingVectorizer())
+hits = store.search_vector("durable stateful execution")
 ```
 
 The backend returns `{ok, tokens, cost_usd, artifacts{relpath: content}, …}`;
-the factory enforces policy, budgets and path confinement around it.
+the factory enforces policy, budgets and path confinement around it.  The
+judge verdict ANDs with the verifier; drift/Goodhart warnings are traceable.
+
+## Verification stack (defense in depth)
+
+1. Kernel gate (default-deny, budgets, audit) — every agent.
+2. Behavioral contracts (shape) — every role boundary.
+3. Independent verifier role (content verdict) — merge gate.
+4. Optional external/consensus judge — veto layer.
+5. Drift + Goodhart monitors — run-level warnings, not accusations.

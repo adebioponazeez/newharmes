@@ -69,9 +69,11 @@ class KnowledgeStore:
     """Persistent, deduplicated, ranked knowledge base (context layer only)."""
 
     def __init__(self, path: Path | str | None = None,
-                 now_fn: Any = time.time) -> None:
+                 now_fn: Any = time.time,
+                 vectorizer: Any = None) -> None:
         self.path = Path(path) if path else None
         self.now_fn = now_fn
+        self.vectorizer = vectorizer
         self._entries: dict[str, KnowledgeEntry] = {}  # entry_id -> entry
         if self.path and self.path.exists():
             self.load(self.path)
@@ -127,6 +129,28 @@ class KnowledgeStore:
                 continue
             recency = 1.0 / (1.0 + max(now - entry.created_at, 0.0) / 86400.0)
             scored.append((overlap + 0.5 * recency + 0.001 * entry.score, entry))
+        scored.sort(key=lambda pair: (-pair[0], -pair[1].created_at))
+        return [entry for _, entry in scored[:top_k]]
+
+    def search_vector(self, query: str, top_k: int = 5,
+                      domain: str | None = None, min_similarity: float = 0.05
+                      ) -> list[KnowledgeEntry]:
+        """Vector-similarity search (deterministic hashing embedder by default).
+
+        Falls back to keyword search when no vectorizer is configured so the
+        store is always usable.
+        """
+        if self.vectorizer is None:
+            return self.search(query, top_k=top_k, domain=domain)
+        qv = self.vectorizer.embed(query)
+        scored: list[tuple[float, KnowledgeEntry]] = []
+        for entry in self._entries.values():
+            if domain and entry.domain != domain:
+                continue
+            from engine.vectors import cosine
+            sim = cosine(qv, self.vectorizer.embed(f"{entry.text} {' '.join(entry.tags)}"))
+            if sim >= min_similarity:
+                scored.append((sim, entry))
         scored.sort(key=lambda pair: (-pair[0], -pair[1].created_at))
         return [entry for _, entry in scored[:top_k]]
 

@@ -37,6 +37,7 @@ cd anti-gravity-root
 ./scripts/init-anti-gravity.sh          # scaffold + seed + validate (87 tests)
 python3 scripts/factory-orchestrator.py --jobs jobs.json    # run a batch
 python3 scripts/factory-orchestrator.py --meta --jobs jobs.json  # recursive (L7)
+python3 scripts/factory-orchestrator.py --backend mcp --jobs jobs.json  # REAL MCP wire
 python3 scripts/factory-orchestrator.py --topology swarm     # topology simulation
 python3 scripts/scale-run.py --jobs 120 --workspaces 4 --concurrency 12  # L12 scale
 cat research/validation-logs/run-*.json  # evidence: protocol hash + KPIs
@@ -59,12 +60,17 @@ anti-gravity-root/
 │   ├── orchestration/       L5+ topology engine (supervisor/hierarchical/swarm/pipeline/consensus)
 │   └── verification/        declarative pre/post conditions (no eval)
 ├── factories/
-│   ├── codegen/             L5/6  SoftwareFactory + DryRunBackend (plug seam)
+│   ├── codegen/             L5/6  SoftwareFactory + DryRunBackend + McpFactoryBackend
 │   ├── agent_factory/       L6  role specs -> kernel-minted agent teams
 │   └── meta_factory/        L7  MetaFactory (bounded recursion) + TerminusBridge
+├── protocols/
+│   ├── base/mcp_stdio.py    L3  real MCP stdio transport (JSON-RPC 2.0, stdlib-only)
+│   └── verification/judges.py   consensus judges, JSD drift, Goodhart signals
+├── engine/vectors.py        deterministic hashing vectorizer (vector-search seam)
 ├── observability/           traces (redaction) + metrics (p50/p95/p99)
-├── scripts/                 init, orchestrator (+--meta/--topology), scale-run, bench
-├── tests/                   87 tests, stdlib runner, failure injection
+├── scripts/                 init, orchestrator (+--meta/--topology/--backend mcp),
+│                            scale-run, bench, demo_mcp_server (reference MCP server)
+├── tests/                   109 tests, stdlib runner, failure injection
 ├── docs/                    GROUNDING-REPORT, NFR-SPEC, KPI-DASHBOARD, ARCHITECTURE
 └── research/                star-data.json (GitHub REST snapshot) + run/scale logs
 ```
@@ -84,7 +90,10 @@ anti-gravity-root/
 | L7 Knowledge | `engine/knowledge.py` | `test_knowledge.py` (5 tests: dedup/rank/prune/persist) |
 | L7 Terminus | blueprint export/import + conflicts | `test_export_import_roundtrip`, `test_bridge_conflict_detected_and_resolved` |
 | L7 Meta-Factory | bounded recursive factories | `test_meta_factory.py` (depth/fanout/cycle/isolation) |
-| L12 Scale | `scripts/scale-run.py` | measured 806 jobs/s, 0 denied, 20/20 topologies |
+| L3 MCP transport | `protocols/base/mcp_stdio.py` + `scripts/demo_mcp_server.py` | `test_mcp.py`: end-to-end factory **over real MCP stdio** (init/tools/call), retries, meta-factory |
+| Verification judges | `protocols/verification/judges.py` | `test_judges.py`: consensus, JSD drift, Goodhart, judge gate in factory |
+| Vector search | `engine/vectors.py` | `test_vectors.py`: deterministic ranking, fallback |
+| L12 Scale | `scripts/scale-run.py` | measured ~800 jobs/s, 0 denied, 20/20 topologies |
 
 ## Non-functional requirements & KPIs
 

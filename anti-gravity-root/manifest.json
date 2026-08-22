@@ -1,6 +1,6 @@
 {
   "name": "anti-gravity-root",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "schema_version": "1.0",
   "grounding": {
     "basis": "Verified 2026-08-22 via GitHub REST API and primary sources. No claim is accepted on self-report alone.",
@@ -20,6 +20,11 @@
         "id": "MetaSkill-Evolve",
         "citation": "arXiv:2607.05297",
         "pattern": "bounded recursive self-improvement: improvement operator applied to itself with bounds"
+      },
+      {
+        "id": "MCP-stdio",
+        "citation": "Model Context Protocol spec 2025-11-25 (AAIF)",
+        "pattern": "real JSON-RPC stdio transport: initialize/tools, zero-dep client+server"
       }
     ]
   },
@@ -142,6 +147,30 @@
       "verified_by": [
         "measured 806 jobs/s across 4 workspaces @ concurrency 12, 0 denied, 5/5 topologies, 4/4 sync"
       ]
+    },
+    {
+      "layer": "L3+",
+      "name": "Real MCP Transport",
+      "impl": "protocols/base/mcp_stdio.py + scripts/demo_mcp_server.py + factories/codegen/mcp_backend.py",
+      "verified_by": [
+        "test_mcp.py (6 tests): end-to-end factory over stdio, retries, recursive meta-factory"
+      ]
+    },
+    {
+      "layer": "L4+",
+      "name": "Verification Judges",
+      "impl": "protocols/verification/judges.py",
+      "verified_by": [
+        "test_judges.py (9 tests): consensus, JSD drift, Goodhart, factory judge gate"
+      ]
+    },
+    {
+      "layer": "L7",
+      "name": "Vector Search Seam",
+      "impl": "engine/vectors.py",
+      "verified_by": [
+        "test_vectors.py (5 tests): deterministic ranking, fallback"
+      ]
     }
   ],
   "policy": {
@@ -163,7 +192,10 @@
     "Recursion bounded by depth+fanout caps; cycles detected and contained.",
     "Protocol evolution requires an explicit reviewer decision (no silent self-modification).",
     "Cross-workspace sync detects divergence and blocks pull until resolved.",
-    "All five topologies must pass with zero denied syscalls and budget adherence."
+    "All five topologies must pass with zero denied syscalls and budget adherence.",
+    "A software job must complete over the REAL MCP stdio transport (not a mock) in CI.",
+    "Judge/drift/Goodhart signals must be structured and auditable.",
+    "Vector search must be deterministic without external model dependencies."
   ],
   "status": "L12 complete: v1 + v2 + v3 (kernel+protocols+factory / meta-protocol evolution+Terminus sync / recursive meta-factory+knowledge layer+scale harness)",
   "roadmap": {

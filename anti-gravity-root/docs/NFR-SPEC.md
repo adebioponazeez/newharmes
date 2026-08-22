@@ -36,6 +36,10 @@ that proves it. An NFR without a gate is a wish; these are gates.
 | NFR-MAIN-03 | Maintainability | Knowledge integrity | Dedup by (source,text); deterministic ranking; prune keeps highest value; export/import byte-stable | `test_knowledge.py` (5 tests) |
 | NFR-SEC-06 | Security | No agent outside the kernel | AgentFactory mints teams only through kernel.register; unknown roles rejected before minting | `test_agent_factory_rejects_unknown_role_and_blank_name` |
 | NFR-TOP-01 | Reliability | Topology verdicts are kernel-gated | Every node routes through `kernel.schedule_async`; quorum/consensus rules enforced; budget breach propagates as failure | `test_topologies.py` (10 tests) |
+| NFR-COMP-02 | Interop | Real MCP transport (production hook) | SoftwareFactory runs a full job via MCP stdio `initialize`/`tools/list`/`tools/call` over a subprocess; spec revision pinned | `test_mcp.py` (6 tests incl. transient retry + recursive meta-factory) |
+| NFR-REL-06 | Reliability | External judge can veto merge | Judge (`consensus_judge` or any callable) verdict ANDs with verifier; rejection => `verification_failed` with votes+reasons recorded | `test_factory_external_judge_blocks_merge`, `test_factory_consensus_judge_hook` |
+| NFR-OBS-05 | Observability | Distributional drift + Goodhart signals visible | JSD-based drift monitor and success-jump-without-evidence detector return structured warnings; judge reasons auditable | `test_drift_monitor_warmup_then_detection`, `test_goodhart_detector_flags_jump_without_knowledge` |
+| NFR-MAIN-04 | Maintainability | Vector-search seam without ML lock-in | Deterministic hashing vectorizer (stdlib) with cosine ranking; swappable embedder; keyword fallback | `test_vectors.py` (5 tests) |
 
 ## Risk register (things we knowingly did NOT claim)
 
