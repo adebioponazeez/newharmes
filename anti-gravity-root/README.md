@@ -45,6 +45,8 @@ python3 scripts/factory-orchestrator.py --serve --port 8765  # Terminus control 
 python3 scripts/factory-orchestrator.py --topology swarm     # topology simulation
 python3 scripts/scale-run.py --jobs 120 --workspaces 4 --concurrency 12  # L12 scale
 python3 scripts/eval-production.py --full    # production-grade eval (real-time)
+python3 scripts/scaling_model.py --scenario fifty-org   # executable scaling math
+python3 scripts/scaling_model.py --scenario trillion    # why trillion-fold is bounded
 cat research/validation-logs/run-*.json  # evidence: protocol hash + KPIs
 ```
 

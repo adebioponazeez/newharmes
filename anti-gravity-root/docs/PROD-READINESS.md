@@ -88,6 +88,36 @@ Readiness gates, all green today:
 **Status: the PR from `arena/01a028c1-newharmes` → `main` is ready to open now**
 (and I'll open it as the demonstration).
 
+## 5. Executable scaling model (the question is now computed, not argued)
+
+`scripts/scaling_model.py` turns the throughput question into a deterministic
+test: each capacity is a parameter with a sourced default; the run reports the
+BINDING CONSTRAINT (falsifiable). Full-scenario run (2026-08-22):
+
+```
+single-org: bottleneck=api_cap  throughput=0.22 PR/s  (~570,000 PR/month)
+            agent_cap=32.0  verifier_cap=64.0  api_cap=0.2315  global=100000
+fifty-org : bottleneck=api_cap  throughput=11.00 PR/s (~28,500,000 PR/month)
+platform  : bottleneck=api_cap  throughput≈2,300 PR/s (10,000 orgs)
+global    : bottleneck=global_cap 95,000 PR/s (1,000,000 orgs)
+trillion  : target=1.7e19 PR/month → needs 2.833e13 GitHub credentials
+            → feasible=FALSE (API + platform + review/supply bound)
+```
+
+Defaults: GH API 5,000 req/h (verified live), 6 req/PR, 3,000 tokens/job
+(measured role budgets), 2,000 tokens/s per model replica. Tested in
+`test_scaling_model.py` (9 tests, incl. "reachable path" sanity: single→50→10k
+orgs grows 0.22 → 11 → ~2,300 PR/s) and gated in the production eval
+(`scale.model`).
+
+Interpretation, once more:
+- single-org and fifty-org are **API-bound** (credentials), not intelligence-bound.
+- platform/global are **platform-bound** (theoretical GitHub aggregate).
+- trillion-fold is **input-platform-bound** (needs 2.8×10¹³ credentials) — no
+  orchestration improvement changes it, which is exactly what the model proves.
+- The reachable path is real and large: 0.22 → 11 → 2,300 PR/s is a 10,000×
+  engineering gain driven by parallel org credentials + our orchestration.
+
 ## Sources
 [1] Cognition Devin SWE-bench technical report + 2025–26 coverage (aiwiki.ai/wiki/devin; fast.io Devin review 2026-07).
 [2] Agent coding comparison, Aug 2026 (redlinesoft.net; Terminal-Bench/SWE-bench Verified/Pro).

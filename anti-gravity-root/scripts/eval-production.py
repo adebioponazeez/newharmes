@@ -876,6 +876,29 @@ def check_observability(e: Eval) -> None:
     e.end_phase()
 
 
+def check_scaling_model(e: Eval) -> None:
+    """The throughput/scaling question is computed, not asserted."""
+    e.phase("SCALING MODEL")
+
+    def _model():
+        from scripts.scaling_model import SCENARIOS, trillion_check
+        single = SCENARIOS["single-org"].solve()
+        fifty = SCENARIOS["fifty-org"].solve()
+        trillion = trillion_check()
+        ok = (single["bottleneck"] == "api_cap"
+              and fifty["throughput_pr_per_s"] > 10
+              and fifty["bottleneck"] == "api_cap"
+              and trillion["feasible"] is False)
+        return ("PASS" if ok else "FAIL",
+                f"single={single['throughput_pr_per_s']} PR/s "
+                f"fifty={fifty['throughput_pr_per_s']} PR/s "
+                f"trillion_infeasible={not trillion['feasible']}",
+                "binding constraints identified with a reproducible model")
+    e.guard("scale.model", "SCALING", "executable scaling model honors real ceilings",
+            _model, "api-bound single-org, >10 PR/s at 50 orgs, trillion flagged infeasible")
+    e.end_phase()
+
+
 def check_external(e: Eval) -> None:
     e.phase("EXTERNAL ground truth (live, optional)")
     def _github():
@@ -976,6 +999,7 @@ def main() -> int:
     check_governance(e)
     check_observability(e)
     check_production(e)
+    check_scaling_model(e)
     if not args.no_external:
         check_external(e)
 
