@@ -1,14 +1,27 @@
 # Architecture: how the 7 layers compose
 
+**L12 definition (this build):** all seven layers shipped **and** the full
+roadmap is implemented — v1 (kernel + protocols + factory), v2 (gated
+meta-protocol evolution + Terminus cross-workspace sync + knowledge layer),
+v3 (bounded recursive meta-factory + topology engine + scale harness).
+87/87 tests green; measured scale baseline in `docs/KPI-DASHBOARD.md`.
+
 ```
                      ┌────────────────────────────────────────────┐
-  L7  Meta-Architect │ MetaProtocol.export/import_blueprint       │
-                     │ workspaces/terminus-bridge (cross-workspace│
-                     │ sync = pinned protocol hash)               │
-                     └───────────────┬────────────────────────────┘
-                                     │ blueprint hash (pin/replay)
-                     ┌───────────────▼────────────────────────────┐
-  L6  Application    │ SoftwareFactory (factories/codegen)        │
+  L7  Meta-Architect │ MetaFactory (bounded recursion)            │
+                     │   depth<=3 · fanout<=4 · cycle detection   │
+                     │ KnowledgeStore (KSI-style shared KB)       │
+                     │ TerminusBridge: publish/pull/conflict/     │
+                     │   resolve across workspaces                │
+                     └────────────────┬───────────────────────────┘
+                                      │ approved candidates only
+                     ┌────────────────▼───────────────────────────┐
+  L4+ Evolution      │ ProtocolEvolutionGate: propose -> review   │
+                     │ -> activate/reject (no silent mutation)    │
+                     └────────────────┬───────────────────────────┘
+                                      │ blueprint hash (pin/replay)
+                     ┌────────────────▼───────────────────────────┐
+  L6  Application    │ SoftwareFactory + AgentFactory             │
                      │ FactoryBackend seam = plug-and-play point  │
                      │   DryRunBackend | MCP/A2A | LangGraph | .. │
                      └───────────────┬────────────────────────────┘
@@ -60,6 +73,25 @@
    (pinned fingerprint) and the Python engine. Drift ⇒ CI failure.
 6. **Everything recorded**: kernel decisions → audit + traces (redacted);
    jobs → JobReport with trace_id, protocol hash, budget snapshot.
+
+## L12 scaling semantics
+
+- **Parallel batch:** N issues → M isolated workspace roots → concurrency C
+  (`scripts/scale-run.py`).  Each job still passes the kernel gate; budgets are
+  per-agent (per factory), so one runaway job cannot starve others.
+- **Topologies:** supervisor / hierarchical / swarm (majority quorum) /
+  pipeline (fail-stop) / consensus (ratio quorum + judge).  All nodes are
+  kernel-gated; a budget breach inside a topology becomes a node failure that
+  flips the verdict — policy cannot be bypassed by orchestration shape.
+- **Recursion (bounded):** a merged parent may spawn ≤4 children, each with its
+  own factory + workspace + kernel.  Depth ≥ cap ⇒ `depth_capped` (recorded,
+  never spawned); an issue already in its ancestry ⇒ `CycleDetected` (recorded
+  as an error, contained).  This is the MetaSkill-Evolve lesson: recursive
+  self-improvement is bounded on purpose.
+- **Knowledge (persistent):** every child outcome is recorded in the shared
+  KnowledgeStore (dedup by source+text); the parent's protocol distills the
+  evidence and can be proposed for evolution — but only a reviewer can
+  activate it.
 
 ## Plugin seam (L6 plug-and-play)
 

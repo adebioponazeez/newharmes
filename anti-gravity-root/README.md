@@ -1,5 +1,10 @@
 # ApexForge L12 Ultra — Anti-Gravity Terminus (7-Layer Grounded Mode)
 
+**Status: L12 complete** — v1 + v2 + v3 all implemented and tested (87/87).
+L12 = every architectural layer *plus* the full roadmap: gated protocol
+evolution, knowledge layer, recursive meta-factory, Terminus cross-workspace
+sync, topology engine, and a measured scale harness.
+
 An executable, **grounded** implementation of the multi-agent kernel +
 meta-protocol + software factory ecosystem, built against *verified* repos,
 papers, and standards — not self-reported marketing. Every claim has a
@@ -29,8 +34,11 @@ graph TD
 
 ```bash
 cd anti-gravity-root
-./scripts/init-anti-gravity.sh          # scaffold + seed + validate (50 tests)
-python3 scripts/factory-orchestrator.py --jobs jobs.json   # run a batch
+./scripts/init-anti-gravity.sh          # scaffold + seed + validate (87 tests)
+python3 scripts/factory-orchestrator.py --jobs jobs.json    # run a batch
+python3 scripts/factory-orchestrator.py --meta --jobs jobs.json  # recursive (L7)
+python3 scripts/factory-orchestrator.py --topology swarm     # topology simulation
+python3 scripts/scale-run.py --jobs 120 --workspaces 4 --concurrency 12  # L12 scale
 cat research/validation-logs/run-*.json  # evidence: protocol hash + KPIs
 ```
 
@@ -44,17 +52,21 @@ anti-gravity-root/
 ├── kernel/                  L1  Rust kernel crate (std-only, cargo test in CI)
 │   ├── policy.json              <- SINGLE SOURCE OF TRUTH (Rust + Python parse it)
 │   └── src/{policy,capability,boot}.rs + core/{agent_scheduler,alignment,audit}.rs
-├── engine/                  Python reference engine (identical policy semantics)
+├── engine/                  Python reference engine + KnowledgeStore (L7, KSI-style)
 ├── protocols/
 │   ├── base/                L3  MCP-shaped JSON-RPC + A2A-shaped AgentCard/Task
-│   ├── meta/                L4  contract registry + knowledge distill + replay
+│   ├── meta/                L4  contract registry + distill/replay + evolution gate
+│   ├── orchestration/       L5+ topology engine (supervisor/hierarchical/swarm/pipeline/consensus)
 │   └── verification/        declarative pre/post conditions (no eval)
-├── factories/codegen/       L5/6  SoftwareFactory + DryRunBackend (plug seam)
+├── factories/
+│   ├── codegen/             L5/6  SoftwareFactory + DryRunBackend (plug seam)
+│   ├── agent_factory/       L6  role specs -> kernel-minted agent teams
+│   └── meta_factory/        L7  MetaFactory (bounded recursion) + TerminusBridge
 ├── observability/           traces (redaction) + metrics (p50/p95/p99)
-├── scripts/                 init, test runner, orchestrator, bench, fingerprint sync
-├── tests/                   50 tests, stdlib runner, failure injection
-├── docs/                    GROUNDING-REPORT, NFR-SPEC, KPI-DASHBOARD
-└── research/                star-data.json (GitHub REST snapshot) + validation logs
+├── scripts/                 init, orchestrator (+--meta/--topology), scale-run, bench
+├── tests/                   87 tests, stdlib runner, failure injection
+├── docs/                    GROUNDING-REPORT, NFR-SPEC, KPI-DASHBOARD, ARCHITECTURE
+└── research/                star-data.json (GitHub REST snapshot) + run/scale logs
 ```
 
 ## Layers → verification mapping
@@ -66,8 +78,13 @@ anti-gravity-root/
 | L3 Protocols | `protocols/base/mcp_a2a.py` | `test_protocols.py` (schema validation) |
 | L4 Meta | `protocols/meta/meta_protocol.py` | `test_meta_protocol.py` (deterministic distill + replay) |
 | L5 Factory | `factories/codegen/software_factory.py` | `test_factory.py` (12 tests incl. injection) |
-| L6 Plug seam | `FactoryBackend` ABC | swap DryRunBackend → live backend, zero orchestration changes |
-| L7 Terminus | blueprint export/import | `test_export_import_roundtrip` |
+| L5+ Topologies | `protocols/orchestration/topologies.py` | `test_topologies.py` (10 tests: quorum, fail-stop, budget) |
+| L6 Plug seam | `FactoryBackend` ABC + `AgentFactory` | swap DryRunBackend → live backend, zero orchestration changes |
+| L4+ Evolution | `protocols/meta/evolution.py` | `test_evolution.py` (10 tests: gate, no silent mutation) |
+| L7 Knowledge | `engine/knowledge.py` | `test_knowledge.py` (5 tests: dedup/rank/prune/persist) |
+| L7 Terminus | blueprint export/import + conflicts | `test_export_import_roundtrip`, `test_bridge_conflict_detected_and_resolved` |
+| L7 Meta-Factory | bounded recursive factories | `test_meta_factory.py` (depth/fanout/cycle/isolation) |
+| L12 Scale | `scripts/scale-run.py` | measured 806 jobs/s, 0 denied, 20/20 topologies |
 
 ## Non-functional requirements & KPIs
 
@@ -92,14 +109,16 @@ anti-gravity-root/
    present). CI compiles + tests it; the Python parity test pins the same
    policy fingerprint so drift cannot hide.
 
-## Roadmap (multiplication path)
+## Roadmap (multiplication path) — all shipped
 
-- **v1 (this artifact):** kernel + contracts + single-factory job ✅
-- **v2:** live MCP/A2A backend behind `FactoryBackend`; multi-workspace sync via
-  blueprint import/export (already modeled)
-- **v3:** factories spawning factories (meta-factory) + knowledge-seeded planning
-- **Continuous:** re-pull LangGraph/CrewAI/MCP patterns; independent security
-  agent remains a first-class role.
+- **v1 ✅** kernel + contracts + single-factory job
+- **v2 ✅** gated meta-protocol evolution + shared knowledge layer + Terminus
+  multi-workspace sync (conflict-aware)
+- **v3 ✅** bounded recursive meta-factory (factories spawning factories) +
+  topology engine + measured scale harness
+- **Next (continuous):** live MCP/A2A backend behind `FactoryBackend`; external
+  LLM judge for verifier; human review UI for evolution candidates; persist
+  knowledge to a real vector store (the seam is already `KnowledgeStore.search`).
 
 ## License
 

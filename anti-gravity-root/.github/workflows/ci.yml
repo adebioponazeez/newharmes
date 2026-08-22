@@ -19,6 +19,10 @@ jobs:
         run: python3 anti-gravity-root/scripts/bench-kernel.py
       - name: Factory batch smoke
         run: python3 anti-gravity-root/scripts/factory-orchestrator.py --jobs anti-gravity-root/jobs.json
+      - name: L12 scale harness (fast CI profile)
+        run: python3 anti-gravity-root/scripts/scale-run.py --jobs 60 --workspaces 2 --concurrency 8 --ms 0.2
+      - name: L7 recursive meta-factory smoke
+        run: python3 anti-gravity-root/scripts/factory-orchestrator.py --meta --jobs anti-gravity-root/jobs.json >/dev/null
 
   rust-kernel:
     runs-on: ubuntu-latest

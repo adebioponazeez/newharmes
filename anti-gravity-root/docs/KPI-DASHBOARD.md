@@ -49,6 +49,22 @@ denied:        0 / 10,000
 Rust kernel targets p95 < 100µs — measured in CI (`cargo test --release` +
 bench job) once the toolchain runs there.
 
+## L12 baseline — scale harness (measured 2026-08-22)
+
+Source: `research/validation-logs/scale-*.json` (reproduce: `python3 scripts/scale-run.py
+--jobs 120 --workspaces 4 --concurrency 12 --ms 0.5`)
+
+| Indicator | Value |
+|---|---|
+| Jobs | 120 started → **120 merged**, 0 aborted (100% merge on clean issues) |
+| Throughput | **806.3 jobs/s** across 4 isolated workspaces @ concurrency 12 |
+| Denied syscalls | **0 / 720** dispatches — default-deny held at scale |
+| Terminus sync | 4/4 publish→pull round-trips verified, **0 conflicts** |
+| Topologies | supervisor/hierarchical/swarm/pipeline/consensus: **20/20 runs passed**, 100 kernel-gated executions |
+| Evolution gate | pending candidates only promote via explicit approve (10/10 gate tests) |
+| Recursion | depth cap + fanout cap + cycle detection exercised (6/6 meta-factory tests) |
+| Tests | **87/87 green** (was 50/50 at v1) |
+
 ## Honest indicator limits
 
 - These are **system** KPIs. Model-quality KPIs (defect rate of generated code

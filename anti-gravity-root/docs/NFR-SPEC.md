@@ -27,6 +27,15 @@ that proves it. An NFR without a gate is a wish; these are gates.
 | NFR-COST-01 | Cost | Hard budget caps per role | Tokens/USD/wall caps from policy; breach aborts job | `test_budget_breach_is_permanent` |
 | NFR-COMP-01 | Interop | MCP/A2A-shaped message contract | Envelopes validated; spec revisions pinned | `test_protocols.py` |
 | NFR-PROF-01 | Analytics | Job-level KPI attribution | Every JobReport carries trace_id + protocol hash + budget snapshot | `JobReport.to_dict()`; `job-report.json` in workspaces |
+| NFR-GOV-02 | Governance | Recursion depth bounded | Subtasks deeper than max_depth are recorded as `depth_capped`, never spawned | `test_depth_cap_prevents_unbounded_recursion` |
+| NFR-GOV-03 | Governance | Fanout bounded | No more than max_fanout (4) children per run | `test_recursive_factory_merges_with_children` |
+| NFR-GOV-04 | Governance | Cycle detection | An issue appearing in its own ancestry is recorded as error; no infinite loop | `test_cycle_detection_records_error_not_infinite_loop` |
+| NFR-REL-05 | Reliability | Evolution requires explicit review | Candidates stay pending without a reviewer; only approval activates | `test_evolution_never_mutates_protocol_itself`, `test_approve_promotes_to_active` |
+| NFR-OBS-04 | Observability | Terminus sync ledger & conflict control | Divergent publishes → `conflict`; pull blocked until reviewed resolution; ledger persists | `test_bridge_conflict_detected_and_resolved`, `test_bridge_ledger_persists_across_instances` |
+| NFR-SCALE-02 | Scalability | Multi-workspace throughput with isolation | N jobs across M workspaces at concurrency C, 0 denied, 100% merge on clean issues | `scripts/scale-run.py` (measured 806 jobs/s) |
+| NFR-MAIN-03 | Maintainability | Knowledge integrity | Dedup by (source,text); deterministic ranking; prune keeps highest value; export/import byte-stable | `test_knowledge.py` (5 tests) |
+| NFR-SEC-06 | Security | No agent outside the kernel | AgentFactory mints teams only through kernel.register; unknown roles rejected before minting | `test_agent_factory_rejects_unknown_role_and_blank_name` |
+| NFR-TOP-01 | Reliability | Topology verdicts are kernel-gated | Every node routes through `kernel.schedule_async`; quorum/consensus rules enforced; budget breach propagates as failure | `test_topologies.py` (10 tests) |
 
 ## Risk register (things we knowingly did NOT claim)
 

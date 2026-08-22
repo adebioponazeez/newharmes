@@ -10,9 +10,9 @@ echo "==> Initializing 7-layer structure under $ROOT"
 mkdir -p \
   kernel/{core,drivers,modules,boot} \
   protocols/{base,orchestration,meta,verification} \
-  factories/{codegen,agent-factory,meta-factory} \
-  workspaces/{shared,project-specific,terminus-bridge} \
-  runtime research/{top-repos,validation-logs} docs scripts tests observability
+  factories/{codegen,agent_factory,meta_factory} \
+  workspaces/{shared,project-specific,terminus-bridge,scale} \
+  runtime research/{top-repos,validation-logs,knowledge} docs scripts tests observability
 
 # Seed research manifest if absent (real snapshot data lives in research/top-repos/star-data.json)
 if [[ ! -f research/top-repos/summary.json ]]; then

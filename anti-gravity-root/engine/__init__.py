@@ -1,1 +1,1 @@
-"""ApexForge Anti-Gravity engine package."""
+"""L7 knowledge package."""

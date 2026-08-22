@@ -49,7 +49,22 @@ def main() -> int:
     ap.add_argument("--jobs", type=Path, help="JSON file with a list of issue objects")
     ap.add_argument("--job", nargs=2, metavar=("ID", "DESC"), help="run a single job")
     ap.add_argument("--root", type=Path, default=Path("workspaces"), help="workspace root")
+    ap.add_argument("--meta", action="store_true",
+                    help="L7 mode: run jobs through the recursive MetaFactory")
+    ap.add_argument("--topology", choices=["supervisor", "hierarchical", "swarm",
+                                           "pipeline", "consensus"],
+                    help="run a single topology simulation")
     args = ap.parse_args()
+
+    if args.topology:
+        from protocols.orchestration.topologies import (
+            DefaultTopologyBackend, Topology, TopologyEngine,
+        )
+        engine = TopologyEngine(backend=DefaultTopologyBackend())
+        run = asyncio.run(engine.run(Topology(args.topology), {"id": "orchestrator-demo"},
+                                     workers=3))
+        print(json.dumps(run.to_dict(), indent=2))
+        return 0
 
     if args.job:
         jobs = [{"id": args.job[0], "desc": args.job[1]}]
@@ -58,6 +73,13 @@ def main() -> int:
     else:
         ap.print_help()
         return 2
+
+    if args.meta:
+        from factories.meta_factory.meta_factory import MetaFactory
+        factory = MetaFactory(root=args.root)
+        reports = [asyncio.run(factory.run(job)).to_dict() for job in jobs]
+        print(json.dumps({"mode": "meta-factory", "runs": reports}, indent=2))
+        return 0
 
     factory = SoftwareFactory(root=args.root)
     reports = asyncio.run(run_batch(factory, jobs))

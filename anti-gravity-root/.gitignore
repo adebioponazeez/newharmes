@@ -2,9 +2,14 @@
 workspaces/project-specific/*
 workspaces/shared/*
 workspaces/terminus-bridge/*
+workspaces/scale/**
+workspaces/meta-runs/**
 !workspaces/project-specific/.gitkeep
 !workspaces/shared/.gitkeep
 !workspaces/terminus-bridge/.gitkeep
+
+# Generated knowledge base (seed file is committed; runtime copy is not).
+research/knowledge/kb.jsonl
 
 # Python & Rust build artifacts
 __pycache__/
