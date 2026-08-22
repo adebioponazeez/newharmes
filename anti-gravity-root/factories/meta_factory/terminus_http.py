@@ -33,12 +33,31 @@ from protocols.base.mcp_a2a import AgentCard
 from protocols.meta.registry import EvolutionRegistry, RegistryError
 
 MAX_BODY = 64 * 1024
+VERSION = "0.5.0"
 
 
 def _parse_url(path: str):
     import urllib.parse
     parsed = urllib.parse.urlparse(path)
     return parsed.path, urllib.parse.parse_qs(parsed.query)
+
+
+class RateLimiter:
+    """Sliding-window, per-client rate limit (simple, deterministic)."""
+
+    def __init__(self, limit_per_min: int = 60) -> None:
+        self.limit_per_min = max(1, limit_per_min)
+        self._window = 60.0
+        self._hits: dict[str, tuple[float, int]] = {}
+
+    def allow(self, client_ip: str) -> bool:
+        now = time.time()
+        start, count = self._hits.get(client_ip, (now, 0))
+        if now - start >= self._window:
+            start, count = now, 0
+        count += 1
+        self._hits[client_ip] = (start, count)
+        return count <= self.limit_per_min
 
 
 class TerminusControl:
@@ -50,21 +69,50 @@ class TerminusControl:
         metrics: Metrics | None = None,
         agent_dir: Path | str | None = None,
         base_url: str | None = None,
+        auth_token: str | None = None,
+        rate_limit_per_min: int = 60,
     ) -> None:
         self.registry = registry or EvolutionRegistry()
         self.bridge = bridge
         self.knowledge = knowledge
         self.metrics = metrics or Metrics()
         self.base_url = base_url or os.environ.get("AG_BASE_URL", "http://localhost:8765")
+        self.auth_token = auth_token or os.environ.get("AG_CONTROL_TOKEN")
+        self.rate_limiter = RateLimiter(rate_limit_per_min)
+        self.started_at = time.time()
         self.cards = AgentCardDirectory(base_url=self.base_url)
         self.cards.build()
         if agent_dir:
             self.cards.write(Path(agent_dir))
 
+    # -- security ------------------------------------------------------------
+    def _authorized(self, path: str, headers: dict[str, str]) -> bool:
+        if self.auth_token is None:
+            return True  # dev mode; production sets AG_CONTROL_TOKEN
+        if not path.startswith("/api/"):
+            return True  # dashboard read + discovery are public
+        provided = (headers.get("Authorization", "") or "").removeprefix("Bearer ")
+        import hmac
+        return hmac.compare_digest(provided or "", self.auth_token)
+
     # -- router --------------------------------------------------------------
     def handle(self, method: str, path: str, query: dict[str, list[str]],
-               body: bytes = b"") -> tuple[int, dict[str, str], bytes]:
+               body: bytes = b"", headers: dict[str, str] | None = None,
+               client_ip: str = "local") -> tuple[int, dict[str, str], bytes]:
         path = path.split("?")[0].rstrip("/") or "/"
+        headers = headers or {}
+        # Liveness + metrics are unauthenticated (standard scrape contract).
+        if method == "GET" and path == "/healthz":
+            return self._json(200, {"status": "ok", "version": VERSION,
+                                    "uptime_s": round(time.time() - self.started_at, 1),
+                                    "registry": self.registry.stats()})
+        if method == "GET" and path == "/metrics":
+            return self._text(200, self.metrics.prometheus_text())
+        if not self.rate_limiter.allow(client_ip):
+            return self._json(429, {"error": "rate limit exceeded",
+                                    "limit": self.rate_limiter.limit_per_min})
+        if not self._authorized(path, headers):
+            return self._json(401, {"error": "unauthorized: missing/invalid bearer token"})
         try:
             if method == "GET" and path == "/":
                 return self._html(200, self.render_dashboard())
@@ -214,6 +262,12 @@ Approve action above (NFR-GOV-01 / NFR-REL-05).</p>
     def _html(status: int, content: str) -> tuple[int, dict[str, str], bytes]:
         return status, {"Content-Type": "text/html; charset=utf-8"}, content.encode("utf-8")
 
+    @staticmethod
+    def _text(status: int, content: str) -> tuple[int, dict[str, str], bytes]:
+        return (status,
+                {"Content-Type": "text/plain; version=0.0.4; charset=utf-8"},
+                content.encode("utf-8"))
+
 
 def serve_control(port: int, host: str = "0.0.0.0",
                   control: TerminusControl | None = None) -> int:
@@ -228,7 +282,9 @@ def serve_control(port: int, host: str = "0.0.0.0",
             length = int(self.headers.get("Content-Length", "0") or 0)
             body = self.rfile.read(min(length, MAX_BODY)) if length else b""
             status, headers, payload = control.handle(
-                self.command, path, query, body)
+                self.command, path, query, body,
+                headers=dict(self.headers.items()),
+                client_ip=self.client_address[0])
             self.send_response(status)
             for key, value in headers.items():
                 self.send_header(key, value)
@@ -272,17 +328,24 @@ def serve_control(port: int, host: str = "0.0.0.0",
 
 
 def _default_control() -> TerminusControl:
-    """Load control-plane state from the default workspace layout."""
+    """Load control-plane state from config (env) + the default workspace layout."""
+    from engine.config import ConfigError, Config
     from engine.knowledge import KnowledgeStore
     from factories.meta_factory.terminus_bridge import TerminusBridge
     from observability.metrics import Metrics
 
-    root = Path("workspaces")
-    bridge_root = root / "terminus-bridge"
+    try:
+        cfg = Config.load()
+    except ConfigError as exc:
+        raise SystemExit(f"configuration error: {exc}") from exc
+    root = cfg.root
+    bridge_root = root / "workspaces" / "terminus-bridge"
     return TerminusControl(
         registry=EvolutionRegistry(bridge_root / "evolution-ledger.json"),
         bridge=TerminusBridge(root=bridge_root),
-        knowledge=KnowledgeStore(path=Path("research") / "knowledge" / "kb.jsonl"),
+        knowledge=KnowledgeStore(path=cfg.root / "research" / "knowledge" / "kb.jsonl"),
         metrics=Metrics(),
         agent_dir=bridge_root / ".well-known",
+        auth_token=cfg.control_token,
+        rate_limit_per_min=cfg.control_rate_limit_per_min,
     )

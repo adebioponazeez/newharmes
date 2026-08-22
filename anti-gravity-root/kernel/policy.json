@@ -6,6 +6,8 @@
   "capability_ttl_seconds": 900,
   "max_retries": 3,
   "retry_backoff_ms": [250, 1000, 4000],
+  "job_wall_ms": 1200000,
+  "enforce_latency": true,
   "latency_classes": {
     "HRT": { "priority": 0, "max_ms": 100,   "description": "Hard real-time: interactive/near-real-time" },
     "SRT": { "priority": 1, "max_ms": 1000,  "description": "Soft real-time: bounded queue work" },

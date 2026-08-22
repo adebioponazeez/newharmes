@@ -1,0 +1,319 @@
+{
+  "eval_id": "prod-eval-20260822T123207Z",
+  "profile": "full",
+  "seed": 1234,
+  "started_at": "2026-08-22T12:31:51.357951+00:00",
+  "finished_at": "2026-08-22T12:32:07.350139+00:00",
+  "git_commit": "5040cee",
+  "policy_fingerprint": "f50168f93a055dd0",
+  "durations": {
+    "ENV / static health": 0.012,
+    "TEST SUITE (full)": 8.099,
+    "SECURITY battery": 0.004,
+    "RELIABILITY soak (clean + chaos + idempotency)": 5.639,
+    "PERFORMANCE": 0.443,
+    "SCALE harness": 0.445,
+    "INTEROP (real subprocesses + real sockets)": 0.812,
+    "GOVERNANCE & persistence": 0.028,
+    "OBSERVABILITY": 0.004,
+    "PRODUCTION hardening": 0.17,
+    "EXTERNAL ground truth (live, optional)": 0.334
+  },
+  "summary": {
+    "total": 27,
+    "passed": 26,
+    "failed": 0,
+    "warn": 0,
+    "skipped": 1,
+    "score": 1.0,
+    "clean": true,
+    "PASS": 26,
+    "SKIP": 1
+  },
+  "checks": [
+    {
+      "id": "env.python",
+      "category": "ENV",
+      "name": "python >= 3.9",
+      "status": "PASS",
+      "value": "3.11.2",
+      "threshold": ">= 3.9",
+      "evidence": "stdlib required",
+      "note": ""
+    },
+    {
+      "id": "env.imports",
+      "category": "ENV",
+      "name": "all modules importable",
+      "status": "PASS",
+      "value": "21 modules",
+      "threshold": "0 import errors",
+      "evidence": "no third-party deps",
+      "note": ""
+    },
+    {
+      "id": "env.policy_parity",
+      "category": "ENV",
+      "name": "Rust/Python policy fingerprint agree",
+      "status": "PASS",
+      "value": "python=f50168f93a055dd0 rust=f50168f93a055dd0",
+      "threshold": "identical",
+      "evidence": "identical",
+      "note": "single source of truth: kernel/policy.json"
+    },
+    {
+      "id": "env.rust_kernel",
+      "category": "ENV",
+      "name": "Rust kernel compiles + tests",
+      "status": "SKIP",
+      "value": "cargo not installed",
+      "threshold": "exit 0",
+      "evidence": "CI runs cargo test + clippy",
+      "note": "Python reference engine covers semantics locally"
+    },
+    {
+      "id": "tests.suite",
+      "category": "TEST",
+      "name": "full stdlib suite green",
+      "status": "PASS",
+      "value": "143 passed / 0 failed in 7.99s",
+      "threshold": ">= 140 passed, 0 failed",
+      "evidence": "requires >= 140 passed, 0 failed",
+      "note": ""
+    },
+    {
+      "id": "sec.deny_matrix",
+      "category": "SECURITY",
+      "name": "default-deny holds across full matrix",
+      "status": "PASS",
+      "value": "6 roles x 17 ops, 0 violations",
+      "threshold": "0 violations",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "sec.tokens",
+      "category": "SECURITY",
+      "name": "expired/revoked/deny-list rejected",
+      "status": "PASS",
+      "value": "expired + revoked + deny-list all rejected",
+      "threshold": "0 accepted",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "sec.path_traversal",
+      "category": "SECURITY",
+      "name": "workspace escape rejected",
+      "status": "PASS",
+      "value": "status=aborted escaped=False",
+      "threshold": "aborted, no file outside workspace",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "sec.budget_cap",
+      "category": "SECURITY",
+      "name": "budget caps enforced (abort, never spend)",
+      "status": "PASS",
+      "value": "breach aborts and is terminal",
+      "threshold": "0 breaches accepted",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "sec.redaction",
+      "category": "SECURITY",
+      "name": "secrets never in traces",
+      "status": "PASS",
+      "value": "leaked=False",
+      "threshold": "0 leaks",
+      "evidence": "fully redacted",
+      "note": ""
+    },
+    {
+      "id": "rel.clean_soak",
+      "category": "RELIABILITY",
+      "name": "clean soak (200 jobs, concurrent)",
+      "status": "PASS",
+      "value": "200/200 merged, 0 denied, idempotent=True",
+      "threshold": "merge >= 0.99, denied == 0, idempotent",
+      "evidence": "{\"merge_rate\": 1.0, \"denied\": 0, \"idempotent\": true}",
+      "note": ""
+    },
+    {
+      "id": "rel.chaos_soak",
+      "category": "RELIABILITY",
+      "name": "chaos soak (200 jobs, seed=1234)",
+      "status": "PASS",
+      "value": "statuses={'merged': 195, 'verification_failed': 5} retries=27 traces=True",
+      "threshold": "started == terminal sum, traces complete, 0 denied",
+      "evidence": "invariant(started=200, terminal=200, metric=200) denied=0",
+      "note": "10% transient + 5% verification failure injection; every job must terminate"
+    },
+    {
+      "id": "perf.kernel",
+      "category": "PERFORMANCE",
+      "name": "kernel registration/dispatch throughput",
+      "status": "PASS",
+      "value": "reg=65838/s dispatch=50844/s p50=0.0ms p95=0.0ms denied=0",
+      "threshold": ">= 10k/s, 0 denied",
+      "evidence": "thresholds: >=10k reg/s, >=10k dispatch/s, 0 denied",
+      "note": ""
+    },
+    {
+      "id": "scale.harness",
+      "category": "SCALE",
+      "name": "200 jobs x 4 workspaces @ 16",
+      "status": "PASS",
+      "value": "628.0 jobs/s | merged 200/200 | denied 0 | topo OK | sync 4/4",
+      "threshold": "merged == jobs, 0 denied, 5/5 topologies, sync == workspaces",
+      "evidence": "5 topologies all-pass, 0 conflicts, merged==jobs",
+      "note": ""
+    },
+    {
+      "id": "interop.mcp_stdio",
+      "category": "INTEROP",
+      "name": "MCP stdio handshake + tools + factory",
+      "status": "PASS",
+      "value": "tools=['factory_execute', 'factory_plan', 'factory_verify'] avg_rtt=0.49ms job=merged",
+      "threshold": "3 tools, job merged",
+      "evidence": "handshake + 10 calls + full factory job over stdio",
+      "note": ""
+    },
+    {
+      "id": "interop.control_plane",
+      "category": "INTEROP",
+      "name": "HTTP control plane (real sockets)",
+      "status": "PASS",
+      "value": "dashboard 1.9ms state 0.9ms a2a 0.8ms review 1.2ms",
+      "threshold": "all routes OK, review idempotence enforced",
+      "evidence": "5 routes, double-review blocked",
+      "note": ""
+    },
+    {
+      "id": "interop.lifecycle",
+      "category": "INTEROP",
+      "name": "control plane clean start/stop",
+      "status": "PASS",
+      "value": "exit=0",
+      "threshold": "exit 0 on SIGTERM",
+      "evidence": "clean SIGTERM shutdown",
+      "note": ""
+    },
+    {
+      "id": "gov.evolution_gate",
+      "category": "GOVERNANCE",
+      "name": "approve->apply, reject blocked, restart-safe",
+      "status": "PASS",
+      "value": "applied=c25caf5e persisted=True reject_blocked=True",
+      "threshold": "0 violations",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "gov.recursion_bounds",
+      "category": "GOVERNANCE",
+      "name": "depth cap + cycle detection",
+      "status": "PASS",
+      "value": "depth_capped=True cycle_contained=True",
+      "threshold": "capped and contained",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "gov.terminus_sync",
+      "category": "GOVERNANCE",
+      "name": "conflict detect -> block -> resolve",
+      "status": "PASS",
+      "value": "conflict=True blocked=True pulled=True",
+      "threshold": "full lifecycle",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "obs.coverage",
+      "category": "OBSERVABILITY",
+      "name": "trace completeness + audit coverage",
+      "status": "PASS",
+      "value": "job 2/2 specialist 8/8 syscalls=8 audit=8 missing_trace=0",
+      "threshold": "100% start/end, every syscall audited",
+      "evidence": "every decision traced + audited",
+      "note": ""
+    },
+    {
+      "id": "prod.durable",
+      "category": "PRODUCTION",
+      "name": "SQLite ledger + crash recovery",
+      "status": "PASS",
+      "value": "status=merged tasks=4 orphan_recovery=ok",
+      "threshold": "merged with full task log; orphan recovery works",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "prod.deadline",
+      "category": "PRODUCTION",
+      "name": "hard job deadline cancels runaway",
+      "status": "PASS",
+      "value": "status=aborted error=job deadline exceeded (150ms)",
+      "threshold": "aborted with deadline error",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "prod.auth",
+      "category": "PRODUCTION",
+      "name": "authN + rate limit + health + prom metrics",
+      "status": "PASS",
+      "value": "health=True metrics=True unauthorized=401 authorized=200 rate_limited=429",
+      "threshold": "401/200/429 correct",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "prod.llm_backend",
+      "category": "PRODUCTION",
+      "name": "LLM backend (structured JSON, fail-closed)",
+      "status": "PASS",
+      "value": "status=merged artifact=True",
+      "threshold": "merged with real artifacts",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "prod.deploy",
+      "category": "PRODUCTION",
+      "name": "deployment artifacts (Dockerfile/compose/env)",
+      "status": "PASS",
+      "value": "artifacts present (docker not installed -> image build runs in CI)",
+      "threshold": "healthcheck + token env wired",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "ext.github",
+      "category": "EXTERNAL",
+      "name": "live GitHub star refresh",
+      "status": "PASS",
+      "value": "langgraph stars=40228 (verified live)",
+      "threshold": "reachable (advisory)",
+      "evidence": "external reality check passed",
+      "note": ""
+    }
+  ],
+  "thresholds": {
+    "tests": ">=126 passed, 0 failed",
+    "clean_merge": ">=0.99",
+    "denied_syscalls": "0",
+    "kernel_throughput": ">=10000 reg/s and dispatch/s",
+    "topologies": "5/5 all pass",
+    "interop": "MCP 3 tools + job merged; HTTP 5 routes + review",
+    "governance": "0 violations, restart-safe, bounded recursion"
+  },
+  "notes": [
+    "Rust kernel: compiled+tested by CI when cargo is available (SKIP here).",
+    "Chaos: 10% transient + 5% verification failures, seed-fixed for reproducibility.",
+    "External GitHub check is advisory; never fails the eval."
+  ]
+}

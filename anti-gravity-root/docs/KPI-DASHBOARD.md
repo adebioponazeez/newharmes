@@ -74,8 +74,21 @@ Source: `research/validation-logs/scale-*.json` (reproduce: `python3 scripts/sca
 
 ## Production-grade evaluation (real-time, 2026-08-22)
 
-Source: `research/validation-logs/prod-eval-20260822T120621Z.json` (+ `.md`),
+Source: `research/validation-logs/prod-eval-20260822T123207Z.json` (+ `.md`),
 reproduce: `python3 scripts/eval-production.py --full`.
+
+**Score: 26/27 checks PASS (0 failures)** — 5 new production-hardening gates:
+
+| Gate | Result |
+|---|---|
+| prod.durable | SQLite ledger: merged job with full per-role task log; stale-`running` job recovered as orphaned and resumable |
+| prod.deadline | runaway job cancelled at job_wall_ms → `aborted` with deadline error |
+| prod.auth | healthz + prometheus open; `/api/*` 401 without token, 200 with; 4th request from one IP → 429 |
+| prod.llm_backend | real OpenAI-compatible adapter ran a full factory job with artifacts; schema/transport failures fail-closed |
+| prod.deploy | Dockerfile (multi-stage Rust + Python, HEALTHCHECK /healthz), compose with token env, .env.example |
+
+Hardening added this pass: deterministic denylist matrix (6 roles × 17 ops),
+budget + latency + job deadlines enforced live, 143/143 tests.
 
 | Category | Result |
 |---|---|

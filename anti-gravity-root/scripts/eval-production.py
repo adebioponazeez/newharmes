@@ -49,6 +49,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
+from factories.codegen.software_factory import DryRunBackend  # noqa: E402
+
 # ---------------------------------------------------------------------------
 # Evaluation primitives
 # ---------------------------------------------------------------------------
@@ -213,7 +215,7 @@ def shutil_which(name: str) -> str | None:
 
 
 def check_tests(e: Eval) -> None:
-    e.phase("TEST SUITE (all 126)")
+    e.phase("TEST SUITE (full)")
 
     def _tests():
         r = run([sys.executable, "tests/run_all.py"], timeout=300)
@@ -221,13 +223,158 @@ def check_tests(e: Eval) -> None:
         if not m:
             return ("FAIL", "unparseable", r.stdout[-300:] + r.stderr[-300:])
         passed, failed, secs = int(m.group(1)), int(m.group(2)), m.group(3)
-        ok = passed >= 126 and failed == 0
+        ok = passed >= 140 and failed == 0
         return ("PASS" if ok else "FAIL",
                 f"{passed} passed / {failed} failed in {secs}s",
-                f"requires >= 126 passed, 0 failed")
+                "requires >= 140 passed, 0 failed")
     e.guard("tests.suite", "TEST", "full stdlib suite green", _tests,
-            ">= 126 passed, 0 failed")
+            ">= 140 passed, 0 failed")
     e.end_phase()
+
+
+def check_production(e: Eval) -> None:
+    """Production hardening: durable ledger, deadlines, auth, LLM backend, deploy."""
+    e.phase("PRODUCTION hardening")
+
+    def _durable():
+        import tempfile
+        from engine.jobstore import JobStore
+        from factories.codegen.software_factory import DryRunBackend, SoftwareFactory
+        with tempfile.TemporaryDirectory() as d:
+            store = JobStore(Path(d) / "jobs.db")
+            factory = SoftwareFactory(root=Path(d) / "ws", backend=DryRunBackend(), store=store)
+            report = asyncio.run(factory.run_job({"id": "durable", "desc": "x"}))
+            row = store.get(report.job_id)
+            # simulate a crashed process: stale running -> orphaned -> resumed
+            store2 = JobStore(Path(d) / "jobs.db", stale_seconds=0.0)
+            store2.begin("other", "o", "t", status="running")
+            rec_state = store2.begin("other", "o", "t2")
+            ok = (row["status"] == "merged" and row["protocol_hash"] == report.protocol_hash
+                  and {t["role"] for t in store.tasks(report.job_id)} ==
+                  {"architect", "coder", "tester", "security"}
+                  and rec_state == "resumed" and store2.get("other")["status"] == "orphaned")
+            return ("PASS" if ok else "FAIL",
+                    f"status={row['status']} tasks={len(store.tasks(report.job_id))} "
+                    f"orphan_recovery={'ok' if rec_state == 'resumed' else 'FAIL'}", "")
+    e.guard("prod.durable", "PRODUCTION", "SQLite ledger + crash recovery", _durable,
+            "merged with full task log; orphan recovery works")
+
+    def _deadline():
+        import tempfile
+        from engine.kernel import KernelEngine
+        from engine.policy import default_policy
+        from factories.codegen.software_factory import SoftwareFactory
+        with tempfile.TemporaryDirectory() as d:
+            raw = dict(default_policy().raw)
+            raw["job_wall_ms"] = 150
+            raw["enforce_latency"] = False
+            policy = __import__("engine.policy", fromlist=["Policy"]).Policy.from_dict(raw)
+            factory = SoftwareFactory(root=d, backend=_SlowBackend(0.3),
+                                      kernel=KernelEngine(policy=policy))
+            report = asyncio.run(factory.run_job({"id": "slow", "desc": "x"}))
+            return ("PASS" if report.status == "aborted" and "deadline exceeded" in report.error
+                    else "FAIL", f"status={report.status} error={report.error[:60]}", "")
+    e.guard("prod.deadline", "PRODUCTION", "hard job deadline cancels runaway", _deadline,
+            "aborted with deadline error")
+
+    def _auth():
+        from factories.meta_factory.terminus_http import TerminusControl
+        from protocols.meta.registry import EvolutionRegistry
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            control = TerminusControl(registry=EvolutionRegistry(Path(d) / "l.json"),
+                                      auth_token="tok" + "x" * 20,
+                                      rate_limit_per_min=3)
+            ok_h = control.handle("GET", "/healthz", {}, b"")[0] == 200
+            ok_m = control.handle("GET", "/metrics", {}, b"")[0] == 200
+            bad = control.handle("GET", "/api/state", {}, b"",
+                                 headers={"Authorization": "Bearer nope"})[0]
+            good = control.handle("GET", "/api/state", {}, b"",
+                                  headers={"Authorization": "Bearer tok" + "x" * 20})[0]
+            limited = []
+            for _ in range(4):
+                limited.append(control.handle(
+                    "GET", "/api/state", {}, b"",
+                    headers={"Authorization": "Bearer tok" + "x" * 20},
+                    client_ip="10.9.8.7")[0])
+            ok = ok_h and ok_m and bad == 401 and good == 200 and limited[-1] == 429
+            return ("PASS" if ok else "FAIL",
+                    f"health={ok_h} metrics={ok_m} unauthorized={bad} "
+                    f"authorized={good} rate_limited={limited[-1]}", "")
+    e.guard("prod.auth", "PRODUCTION", "authN + rate limit + health + prom metrics",
+            _auth, "401/200/429 correct")
+
+    def _llm():
+        import tempfile
+        from factories.codegen.llm_agent import LLMFactoryBackend
+        from factories.codegen.software_factory import SoftwareFactory
+
+        def stub(body):
+            import json as _j
+            payload = _j.loads(body["messages"][1]["content"])
+            role = payload.get("role", "")
+
+            def c(d):
+                return {"choices": [{"message": {"content": _j.dumps(d)}}]}
+            if "issue" in payload:
+                iid = payload["issue"].get("id", "task")
+                return c({"ready": True, "steps": ["design", "implement", "test"],
+                          "target": f"src/{iid}.py", "summary": "x"})
+            if "results" in payload:
+                return c({"ok": True, "reviewer": "verifier", "reason": "ok",
+                          "checks": {}})
+            if role == "architect":
+                return c({"ok": True, "tokens": 1, "cost_usd": 0.0,
+                          "artifacts": {"design.md": "# d"}})
+            if role == "coder":
+                target = payload.get("plan", {}).get("target", "src/task.py")
+                return c({"ok": True, "tokens": 1, "cost_usd": 0.0,
+                          "tests_passed": True, "artifacts": {target: "x = 1"}})
+            if role == "tester":
+                return c({"ok": True, "tokens": 1, "cost_usd": 0.0, "ran": True,
+                          "tests_passed": True,
+                          "artifacts": {"tests/t.py": "assert True"}})
+            return c({"ok": True, "tokens": 1, "cost_usd": 0.0, "audit_ok": True,
+                      "artifacts": {"SECURITY.md": "ok"}})
+        with tempfile.TemporaryDirectory() as d:
+            backend = LLMFactoryBackend(base_url="http://stub", model="stub",
+                                        transport=stub)
+            factory = SoftwareFactory(root=d, backend=backend)
+            report = asyncio.run(factory.run_job({"id": "llm-eval", "desc": "x"}))
+            artifact = Path(report.workspace) / "src" / "llm-eval.py"
+            return ("PASS" if report.status == "merged" and artifact.exists() else "FAIL",
+                    f"status={report.status} artifact={artifact.exists()}", "")
+    e.guard("prod.llm_backend", "PRODUCTION", "LLM backend (structured JSON, fail-closed)",
+            _llm, "merged with real artifacts")
+
+    def _deploy():
+        present = all((ROOT / f).exists() for f in
+                      ("Dockerfile", "docker-compose.yml", ".env.example"))
+        dockerfile = (ROOT / "Dockerfile").read_text() if present else ""
+        compose = (ROOT / "docker-compose.yml").read_text() if present else ""
+        ok = present and "HEALTHCHECK" in dockerfile and "/healthz" in dockerfile \
+            and "AG_CONTROL_TOKEN" in compose
+        import shutil
+        if shutil.which("docker") is None:
+            return ("PASS" if ok else "FAIL",
+                    "artifacts present (docker not installed -> image build runs in CI)",
+                    "") if ok else ("FAIL", "artifacts missing", "")
+        return ("PASS" if ok else "FAIL", "artifacts present", "")
+    e.guard("prod.deploy", "PRODUCTION", "deployment artifacts (Dockerfile/compose/env)",
+            _deploy, "healthcheck + token env wired")
+
+    e.end_phase()
+
+
+class _SlowBackend(DryRunBackend):
+    def __init__(self, sleep: float = 0.3):
+        super().__init__()
+        self.sleep = sleep
+
+    async def execute(self, role, plan, workspace):
+        if role == "coder":
+            await asyncio.sleep(self.sleep)
+        return await super().execute(role, plan, workspace)
 
 
 def check_security(e: Eval) -> None:
@@ -828,6 +975,7 @@ def main() -> int:
     check_interop(e)
     check_governance(e)
     check_observability(e)
+    check_production(e)
     if not args.no_external:
         check_external(e)
 

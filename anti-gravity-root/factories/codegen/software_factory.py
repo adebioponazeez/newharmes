@@ -109,6 +109,10 @@ class UnsafeJobError(FactoryError):
     """Input rejected before any work happens (unsafe id, escaping path)."""
 
 
+class JobDeadlineError(FactoryError):
+    """Hard wall-clock deadline exceeded (job_wall_ms from policy)."""
+
+
 @dataclass
 class JobReport:
     job_id: str
@@ -138,6 +142,19 @@ class JobReport:
             "error": self.error,
             "verification": self.verification,
         }
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> "JobReport":
+        return cls(
+            job_id=data["job_id"], issue_id=data["issue_id"],
+            trace_id=data["trace_id"], workspace=data["workspace"],
+            status=data["status"], verification=data.get("verification", {}),
+            merged=bool(data.get("merged", False)),
+            protocol_hash=data.get("protocol_hash", ""),
+            budget=data.get("budget", {}),
+            artifacts_written=list(data.get("artifacts_written", [])),
+            error=data.get("error", ""),
+        )
 
 
 class FactoryBackend(ABC):
@@ -236,8 +253,10 @@ class SoftwareFactory:
         metrics: Metrics | None = None,
         meta: MetaProtocol | None = None,
         judge: Callable[[dict[str, Any]], dict[str, Any]] | None = None,
+        store: Any = None,
     ) -> None:
         self.root = Path(root).resolve()
+        self.store = store  # durable JobStore (None = legacy in-memory mode)
         self.backend = backend or DryRunBackend()
         self.kernel = kernel or KernelEngine(policy=default_policy(), tracer=tracer, metrics=metrics)
         self.policy = self.kernel.policy
@@ -258,9 +277,28 @@ class SoftwareFactory:
             self.tracer.emit("factory.job.idempotent_hit", job_id=job_id, issue=issue_id)
             return self._jobs[job_id]
 
+        # Durable recovery: a completed job from a previous process is returned
+        # from the store instead of re-executed (event-sourced idempotency).
+        if self.store is not None:
+            saved = self.store.get(job_id)
+            if saved is not None and saved["status"] in (
+                    "merged", "verification_failed", "aborted") and saved["payload"]:
+                report = JobReport.from_dict(saved["payload"])
+                self._jobs[job_id] = report
+                self.tracer.emit("factory.job.recovered", job_id=job_id,
+                                 status=report.status)
+                return report
+
         trace_id = self.tracer.new_trace_id()
         self.metrics.inc("factory.jobs.started")
         self.tracer.emit("factory.job.start", trace_id=trace_id, job_id=job_id, issue=issue_id)
+        if self.store is not None:
+            try:
+                self.store.begin(job_id, issue_id, trace_id)
+                self.store.touch(job_id)
+            except Exception as exc:  # noqa: BLE001 - store failure must not kill jobs
+                self.tracer.emit("factory.store.error", job_id=job_id,
+                                 reason=f"{type(exc).__name__}: {exc}")
 
         workspace = self._make_workspace(issue_id, job_id)
         plan: dict[str, Any] = {}
@@ -268,13 +306,16 @@ class SoftwareFactory:
         verification: dict[str, Any] = {}
         token_of: dict[str, CapabilityToken] = {}
         status, abort_reason, written = "merged", "", []
-        try:
+
+        async def pipeline() -> dict[str, Any]:
+            nonlocal plan, results, verification, written
             for role in ROLES:
                 token_of[role] = self.kernel.register(f"{job_id}:{role}", role)
 
             plan = await self._call_with_retry(
                 self.backend.plan, issue, job_id=job_id, trace_id=trace_id, label="plan")
             self._contract_gate("manager", {"issue": issue, "plan": plan})
+            self._store_event(job_id, "plan", {"status": "ok"})
 
             for role in IMPLEMENTER_ROLES:
                 results[role] = await self._call_with_retry(
@@ -282,6 +323,7 @@ class SoftwareFactory:
                                                         job_id, trace_id),
                     job_id=job_id, trace_id=trace_id, label=f"specialist:{role}")
                 self._contract_gate(role, {"plan": plan, "result": results[role]})
+                self._store_task(job_id, role, results[role])
 
             verification = await self._call_with_retry(
                 self.backend.verify, plan, results, workspace,
@@ -310,12 +352,29 @@ class SoftwareFactory:
             ok = bool(verification.get("ok")) and all(r.get("ok") for r in results.values())
             if self.judge is not None:
                 ok = ok and bool(judge_block.get("approved", True))
+            return {"ok": ok, "written": written}
+
+        try:
+            # HARD job wall-clock deadline from policy (cancels a runaway job).
+            outcome = await asyncio.wait_for(
+                pipeline(), timeout=self.policy.job_wall_ms / 1000.0)
+            ok = bool(outcome["ok"])
+            written = outcome["written"]
             if ok:
                 status = "merged"
                 self.metrics.inc("factory.jobs.merged")
             else:
                 status = "verification_failed"
                 self.metrics.inc("factory.jobs.verification_failed")
+        except asyncio.TimeoutError:
+            status, ok, abort_reason = "aborted", False, \
+                f"job deadline exceeded ({self.policy.job_wall_ms}ms)"
+            written = []
+            self.metrics.inc("factory.jobs.aborted")
+            self.tracer.emit("factory.job.abort", trace_id=trace_id, job_id=job_id,
+                             reason=abort_reason)
+            self.tracer.emit("factory.job.deadline", trace_id=trace_id,
+                             job_id=job_id, wall_ms=self.policy.job_wall_ms)
         except (KernelError, FactoryError, ValueError) as exc:
             status, ok, abort_reason = "aborted", False, str(exc)
             written = []
@@ -345,6 +404,12 @@ class SoftwareFactory:
         (workspace / "job-report.json").write_text(
             json.dumps(report.to_dict(), indent=2) + "\n", encoding="utf-8")
         self._jobs[job_id] = report
+        if self.store is not None:
+            try:
+                self.store.finish(job_id, status, report.to_dict())
+            except Exception as exc:  # noqa: BLE001 - never fail a job on store write
+                self.tracer.emit("factory.store.error", job_id=job_id,
+                                 reason=f"{type(exc).__name__}: {exc}")
         self.tracer.emit("factory.job.end", trace_id=trace_id, job_id=job_id,
                          status=status, merged=report.merged, protocol_hash=blueprint.hash)
         return report
@@ -411,6 +476,29 @@ class SoftwareFactory:
                 "breached": tracker.breached if tracker else False,
             }
         return out
+
+    def _store_task(self, job_id: str, role: str, result: dict[str, Any]) -> None:
+        if self.store is None:
+            return
+        try:
+            self.store.record_task(job_id, role,
+                                   "ok" if result.get("ok") else "failed",
+                                   int(result.get("tokens", 0)),
+                                   float(result.get("cost_usd", 0.0)),
+                                   int(result.get("wall_ms", 0)),
+                                   str(result.get("error", "")))
+        except Exception as exc:  # noqa: BLE001
+            self.tracer.emit("factory.store.error", job_id=job_id,
+                             reason=f"{type(exc).__name__}: {exc}")
+
+    def _store_event(self, job_id: str, kind: str, data: dict[str, Any]) -> None:
+        if self.store is None:
+            return
+        try:
+            self.store.event(job_id, kind, data)
+        except Exception as exc:  # noqa: BLE001
+            self.tracer.emit("factory.store.error", job_id=job_id,
+                             reason=f"{type(exc).__name__}: {exc}")
 
     async def _call_with_retry(self, fn: Any, *args: Any, job_id: str,
                                trace_id: str, label: str) -> Any:

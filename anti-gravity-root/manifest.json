@@ -1,6 +1,6 @@
 {
   "name": "anti-gravity-root",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "schema_version": "1.0",
   "grounding": {
     "basis": "Verified 2026-08-22 via GitHub REST API and primary sources. No claim is accepted on self-report alone.",
@@ -221,7 +221,7 @@
     "Judge/drift/Goodhart signals must be structured and auditable.",
     "Vector search must be deterministic without external model dependencies."
   ],
-  "status": "L12 + production hooks + real-time production-grade eval (21/21 executable checks PASS)",
+  "status": "L12 + production hardening: durable ledger, hard deadlines, authN control plane, real LLM backend, container deploy. Eval 26/27, 0 failures.",
   "roadmap": {
     "v1": {
       "status": "complete",
@@ -240,8 +240,14 @@
   "eval": {
     "command": "python3 scripts/eval-production.py --full",
     "profile": "full",
-    "report": "research/validation-logs/prod-eval-20260822T120621Z.json",
-    "score": "21/21 PASS (Rust SKIP -> CI)",
-    "ci": "eval-production.py --quick in .github/workflows/ci.yml"
+    "report": "research/validation-logs/prod-eval-20260822T123207Z.json",
+    "score": "26/27 PASS (Rust SKIP -> CI)",
+    "hardening_gates": [
+      "prod.durable",
+      "prod.deadline",
+      "prod.auth",
+      "prod.llm_backend",
+      "prod.deploy"
+    ]
   }
 }

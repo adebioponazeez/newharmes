@@ -1,11 +1,11 @@
 # ApexForge L12 Ultra — Anti-Gravity Terminus (7-Layer Grounded Mode)
 
-**Status: L12 complete** — v1 + v2 + v3 all implemented and tested (126/126),
-plus the production hooks: real MCP transport, external judges, and a
-human-review Terminus control plane. L12 = every architectural layer *plus*
-the full roadmap: gated protocol evolution, knowledge layer, recursive
-meta-factory, Terminus cross-workspace sync, topology engine, and a measured
-scale harness.
+**Status: L12 + production hardening** — v1/v2/v3 complete (143/143 tests),
+plus production subsystems: durable SQLite job ledger with crash recovery,
+**hard deadlines** (job + latency-class, live cancellation), authenticated +
+rate-limited control plane (healthz/prometheus), a **real LLM backend**
+(fail-closed), and container deployment (Dockerfile + compose). Production
+eval: **26/27 checks, 0 failures** (the 1 skip is the Rust crate → CI).
 
 An executable, **grounded** implementation of the multi-agent kernel +
 meta-protocol + software factory ecosystem, built against *verified* repos,
@@ -48,6 +48,17 @@ python3 scripts/eval-production.py --full    # production-grade eval (real-time)
 cat research/validation-logs/run-*.json  # evidence: protocol hash + KPIs
 ```
 
+**Production mode (durable + secured):**
+```bash
+export AG_CONTROL_TOKEN=$(openssl rand -hex 32)   # control-plane auth
+export AG_DB_PATH=workspaces/jobs.db              # durable job ledger (SQLite WAL)
+python3 scripts/factory-orchestrator.py --serve --port 8765   # authN'd control plane
+docker compose up -d --build                      # or containerised
+```
+
+Docs: `docs/DEPLOYMENT.md` (runbook), `.env.example` (config), `Dockerfile`,
+`docker-compose.yml`.
+
 No `pip install` needed — the test runner is stdlib (`python3 tests/run_all.py`).
 `pytest` works too if you have it.
 
@@ -69,6 +80,8 @@ anti-gravity-root/
 │   ├── policy.json              <- SINGLE SOURCE OF TRUTH (Rust + Python parse it)
 │   └── src/{policy,capability,boot}.rs + core/{agent_scheduler,alignment,audit}.rs
 ├── engine/                  Python reference engine + KnowledgeStore (L7, KSI-style)
+│   ├── jobstore.py     durable SQLite job ledger (WAL, crash recovery, event log)
+│   └── config.py       fail-fast production config (AG_* env, secrets from env)
 ├── protocols/
 │   ├── base/                L3  MCP-shaped JSON-RPC + A2A-shaped AgentCard/Task
 │   ├── meta/                L4  contract registry + distill/replay + evolution gate
@@ -76,9 +89,11 @@ anti-gravity-root/
 │   └── verification/        declarative pre/post conditions (no eval)
 ├── factories/
 │   ├── codegen/             L5/6  SoftwareFactory + DryRunBackend + McpFactoryBackend
+│   │                              + LLMFactoryBackend (real model, fail-closed)
 │   ├── agent_factory/       L6  role specs -> kernel-minted agent teams
 │   └── meta_factory/        L7  MetaFactory + TerminusBridge + TerminusControl
-│                                    (human-review dashboard over HTTP, stdlib)
+│                                    (human-review dashboard, authN, healthz,
+│                                     prometheus, rate limit; stdlib)
 ├── protocols/
 │   ├── base/mcp_stdio.py    L3  real MCP stdio transport (JSON-RPC 2.0, stdlib-only)
 │   ├── meta/registry.py     L4  persistent evolution ledger (blueprint-carrying)
@@ -111,6 +126,7 @@ anti-gravity-root/
 | Verification judges | `protocols/verification/judges.py` + `http_judge.py` | `test_judges.py`, `test_http_judge.py`: consensus, JSD drift, Goodhart, fail-closed HTTP judge |
 | Vector search | `engine/vectors.py` | `test_vectors.py`: deterministic ranking, fallback |
 | Evolution registry + control plane | `protocols/meta/registry.py`, `factories/meta_factory/terminus_http.py` | `test_registry_http.py`: persistence, HTTP review, A2A discovery, real-socket smoke |
+| Production hardening | `engine/jobstore.py`, `engine/config.py`, `factories/codegen/llm_agent.py`, `Dockerfile` | `test_production_hardening.py` (8), `test_llm_backend.py` (5), `test_deployment.py` (4) |
 | L12 Scale | `scripts/scale-run.py` | measured ~800 jobs/s, 0 denied, 20/20 topologies |
 
 ## Non-functional requirements & KPIs

@@ -42,6 +42,35 @@ jobs:
         run: cargo clippy -- -D warnings
         working-directory: anti-gravity-root/kernel
 
+  production-eval:
+    runs-on: ubuntu-latest
+    needs: [python-reference]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Production-grade eval (quick)
+        run: python3 anti-gravity-root/scripts/eval-production.py --quick --no-external
+      - name: Docker image build
+        run: |
+          docker build -t anti-gravity-terminus:ci anti-gravity-root
+      - name: Docker image smoke (healthcheck contract)
+        run: |
+          docker run -d --name terminus-ci -e AG_CONTROL_TOKEN=ci-token-that-is-long-enough-123 -p 8766:8765 anti-gravity-terminus:ci
+          python3 - <<'PY'
+          import time, urllib.request
+          for _ in range(30):
+              try:
+                  r = urllib.request.urlopen("http://127.0.0.1:8766/healthz", timeout=2)
+                  print("healthz", r.status); break
+              except Exception:
+                  time.sleep(1)
+          else:
+              raise SystemExit("container never became healthy")
+          PY
+          docker rm -f terminus-ci
+
   policy-parity:
     runs-on: ubuntu-latest
     needs: [python-reference, rust-kernel]

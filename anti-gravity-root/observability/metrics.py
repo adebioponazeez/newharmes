@@ -41,6 +41,42 @@ class Metrics:
         suffix = ",".join(f"{k}={v}" for k, v in labels)
         return f"{kind}:{name}{{{suffix}}}"
 
+    @staticmethod
+    def _prom_labels(labels: tuple[tuple[str, str], ...]) -> str:
+        if not labels:
+            return ""
+        return "{" + ",".join(f'{k}="{v}"' for k, v in labels) + "}"
+
+    def prometheus_text(self) -> str:
+        """Prometheus text exposition format (scrapeable by any collector)."""
+        lines: list[str] = ["# TYPE ag_counters_total counter"]
+        for (name, labels), value in sorted(self._counters.items()):
+            line = name.replace(":", "_").replace(".", "_")
+            if not line.startswith("ag_"):
+                line = "ag_" + line
+            lines.append(f"{line}_total{self._prom_labels(labels)} {value}")
+        lines.append("# TYPE ag_gauges gauge")
+        for (name, labels), value in sorted(self._gauges.items()):
+            line = name.replace(":", "_").replace(".", "_")
+            if not line.startswith("ag_"):
+                line = "ag_" + line
+            lines.append(f"{line}{self._prom_labels(labels)} {value}")
+        lines.append("# TYPE ag_histograms summary")
+        for (name, labels), values in sorted(self._histograms.items()):
+            s = sorted(values)
+            base = name.replace(":", "_").replace(".", "_")
+            if not base.startswith("ag_"):
+                base = "ag_" + base
+            count = len(s)
+            total = sum(s)
+            lines.append(f"{base}_count{self._prom_labels(labels)} {count}")
+            lines.append(f"{base}_sum{self._prom_labels(labels)} {total:.3f}")
+            for quantile, p in (("0.5", 0.50), ("0.95", 0.95), ("0.99", 0.99)):
+                value = self._percentile(s, p)
+                qlabels = self._prom_labels(labels + (("quantile", quantile),))
+                lines.append(f"{base}{qlabels} {value:.3f}")
+        return "\n".join(lines) + "\n"
+
     def snapshot(self) -> dict[str, Any]:
         out: dict[str, Any] = {}
         for (name, labels), value in sorted(self._counters.items()):

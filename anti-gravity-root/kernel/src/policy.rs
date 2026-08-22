@@ -5,7 +5,7 @@
 //! after running it (see tests + .github/workflows/ci.yml).
 
 /// sha256(policy.json canonical form)[..16]. Keep in sync with engine/policy.py.
-pub const POLICY_FINGERPRINT: &str = "be404cc624df8633";
+pub const POLICY_FINGERPRINT: &str = "f50168f93a055dd0";
 
 /// Default-deny: an operation is allowed only if it is on the allow-list,
 /// the role holds a matching grant, and it is not on the deny-list.
@@ -17,6 +17,13 @@ pub const CAPABILITY_TTL_SECS: u64 = 900;
 
 /// Maximum retries for transient backend failures (policy.json `max_retries`).
 pub const MAX_RETRIES: u32 = 3;
+
+/// Hard wall-clock deadline for one factory job, in milliseconds.
+/// A runaway job is cancelled when this is exceeded (policy.json `job_wall_ms`).
+pub const JOB_WALL_MS: u64 = 1_200_000;
+
+/// Cancel work that exceeds its latency class (policy.json `enforce_latency`).
+pub const ENFORCE_LATENCY: bool = true;
 
 /// Retry backoff schedule in milliseconds (policy.json `retry_backoff_ms`).
 pub const RETRY_BACKOFF_MS: [u64; 3] = [250, 1000, 4000];

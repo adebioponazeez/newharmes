@@ -7,6 +7,7 @@ budget enforcement and audit records behave like the Rust implementation.
 """
 from __future__ import annotations
 
+import asyncio
 import secrets
 import time
 import uuid
@@ -202,7 +203,26 @@ class KernelEngine:
         if tracker.breached:
             raise KernelError(f"budget exhausted for {agent_id}")
         start = self.now_fn()
-        tokens, cost, result = await work()
+        try:
+            if self.policy.enforce_latency:
+                # HARD deadline: cancel the work when the latency class is
+                # exceeded.  A runaway tool call cannot burn resources.
+                tokens, cost, result = await asyncio.wait_for(
+                    work(), timeout=latency.max_ms / 1000.0)
+            else:
+                tokens, cost, result = await work()
+        except asyncio.TimeoutError as exc:
+            elapsed_ms = int((self.now_fn() - start) * 1000)
+            self.metrics.inc("kernel.latency.sla_miss",
+                             labels={"latency_class": latency_class})
+            self.metrics.inc("kernel.latency.cancelled",
+                             labels={"latency_class": latency_class})
+            self.tracer.emit("kernel.latency.cancelled", agent=agent_id,
+                             cls=latency_class, max_ms=latency.max_ms,
+                             wall_ms=elapsed_ms)
+            raise KernelError(
+                f"latency class {latency_class} exceeded: ≥{latency.max_ms}ms "
+                f"(cancelled after {elapsed_ms}ms)") from exc
         elapsed_ms = int((self.now_fn() - start) * 1000)
         tracker.charge(tokens, cost, elapsed_ms)
         self._after_dispatch(agent_id, latency_class, latency.max_ms, tokens, cost,

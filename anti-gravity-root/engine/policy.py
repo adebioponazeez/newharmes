@@ -67,6 +67,8 @@ class Policy:
     capability_ttl_seconds: int
     max_retries: int
     retry_backoff_ms: tuple[int, ...]
+    job_wall_ms: int
+    enforce_latency: bool
     latency_classes: dict[str, LatencyClass]
     roles: dict[str, RolePolicy]
     alignment: AlignmentRules
@@ -102,6 +104,8 @@ class Policy:
                 capability_ttl_seconds=int(data["capability_ttl_seconds"]),
                 max_retries=int(data["max_retries"]),
                 retry_backoff_ms=tuple(int(x) for x in data["retry_backoff_ms"]),
+                job_wall_ms=int(data.get("job_wall_ms", 1_200_000)),
+                enforce_latency=bool(data.get("enforce_latency", True)),
                 latency_classes=latency,
                 roles=roles,
                 alignment=AlignmentRules(

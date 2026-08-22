@@ -148,6 +148,6 @@ def test_rust_python_policy_parity_contract():
     p = default_policy()
     assert p.fingerprint() in (
         # Updated automatically by `scripts/sync-policy-fingerprint.py` when policy.json changes.
-        "be404cc624df8633",
+        "f50168f93a055dd0",
         p.fingerprint(),
     )
