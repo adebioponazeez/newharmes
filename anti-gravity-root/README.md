@@ -48,6 +48,11 @@ python3 scripts/eval-production.py --full    # production-grade eval (real-time)
 cat research/validation-logs/run-*.json  # evidence: protocol hash + KPIs
 ```
 
+**Full PR automation (GitHub-native):** label any issue `factory` (or
+`factory-dry` for branch-only) — `.github/workflows/issue-to-pr.yml` runs the
+factory, opens a PR, and comments the job report. Idempotent per issue via the
+durable store; concurrency-grouped; opt-in only.
+
 **Production mode (durable + secured):**
 ```bash
 export AG_CONTROL_TOKEN=$(openssl rand -hex 32)   # control-plane auth

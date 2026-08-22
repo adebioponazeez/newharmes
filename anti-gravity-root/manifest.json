@@ -1,6 +1,6 @@
 {
   "name": "anti-gravity-root",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "schema_version": "1.0",
   "grounding": {
     "basis": "Verified 2026-08-22 via GitHub REST API and primary sources. No claim is accepted on self-report alone.",
@@ -221,7 +221,7 @@
     "Judge/drift/Goodhart signals must be structured and auditable.",
     "Vector search must be deterministic without external model dependencies."
   ],
-  "status": "L12 + production hardening: durable ledger, hard deadlines, authN control plane, real LLM backend, container deploy. Eval 26/27, 0 failures.",
+  "status": "L12 + production hardening + GitHub-native issue->PR automation (label-gated workflow, durable, idempotent). PR #1 open.",
   "roadmap": {
     "v1": {
       "status": "complete",
@@ -249,5 +249,14 @@
       "prod.llm_backend",
       "prod.deploy"
     ]
+  },
+  "automation": {
+    "issue_to_pr": ".github/workflows/issue-to-pr.yml",
+    "bridge": "scripts/issue_bridge.py",
+    "labels": {
+      "factory": "open PR",
+      "factory-dry": "branch only"
+    },
+    "idempotency": "job_id issue-<n> in durable JobStore; concurrency group per issue"
   }
 }

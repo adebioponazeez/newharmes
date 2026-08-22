@@ -39,7 +39,8 @@ is explicit; every metric below is measured in `research/validation-logs/`.
 
 | Route | Entry | Exit | Code |
 |---|---|---|---|
-| Issue → PR | `scripts/pr_pipeline.py --jobs X` | branch + commit + `gh pr create` | `factories/codegen/*`, `scripts/pr_pipeline.py` |
+| Issue → PR (GitHub-native) | label an issue `factory` / `factory-dry` | `.github/workflows/issue-to-pr.yml` runs `issue_bridge.py` → branch/commit/push + `gh pr create` + issue comment | `scripts/issue_bridge.py`, `.github/workflows/issue-to-pr.yml` |
+| Issue → PR (self-hosted) | `scripts/pr_pipeline.py --jobs X` | branch + commit + `gh pr create` | `factories/codegen/*`, `scripts/pr_pipeline.py` |
 | Issue → batch | `--jobs jobs.json` | `research/validation-logs/run-*.json` | orchestrator |
 | Issue → recursive | `--meta --jobs jobs.json` | subtree of child factories + knowledge | `MetaFactory` |
 | Issue → simulation | `--topology swarm` | TopologyRun verdict | `TopologyEngine` |

@@ -78,6 +78,7 @@ Readiness gates, all green today:
 - [x] Durable store + crash recovery + idempotent replay
 - [x] AuthN control plane + health/Prometheus + graceful lifecycle
 - [x] PR automation route proven on a scratch repo (branch/commit/push/`gh pr create` recorded)
+- [x] **GitHub-native issue→PR**: `.github/workflows/issue-to-pr.yml` (label `factory` → run factory → branch → PR → comment; label `factory-dry` → branch only; concurrency group + durable store = idempotent, no duplicates)
 - [x] Human evolution gate + independent verifier (no silent self-modification)
 - [x] Deployment artifacts (Dockerfile/compose/env) + runbook
 - [ ] **Recommended before literal "GPT-5 + 100 orgs":** wire a real model
