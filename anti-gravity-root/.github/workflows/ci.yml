@@ -1,0 +1,57 @@
+name: ci
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+jobs:
+  python-reference:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Stdlib test suite (no dependencies)
+        run: python3 anti-gravity-root/tests/run_all.py
+      - name: Kernel scale probe
+        run: python3 anti-gravity-root/scripts/bench-kernel.py
+      - name: Factory batch smoke
+        run: python3 anti-gravity-root/scripts/factory-orchestrator.py --jobs anti-gravity-root/jobs.json
+
+  rust-kernel:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Policy fingerprint parity
+        run: |
+          python3 anti-gravity-root/scripts/sync-policy-fingerprint.py
+          git diff --exit-code -- anti-gravity-root/kernel/src/policy.rs anti-gravity-root/tests/test_policy_kernel.py
+      - name: cargo test
+        run: cargo test --quiet
+        working-directory: anti-gravity-root/kernel
+      - name: cargo clippy (no deps)
+        run: cargo clippy -- -D warnings
+        working-directory: anti-gravity-root/kernel
+
+  policy-parity:
+    runs-on: ubuntu-latest
+    needs: [python-reference, rust-kernel]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Rust/Python fingerprint agree
+        run: |
+          FP_PY=$(python3 - <<'PY'
+          import sys; sys.path.insert(0, "anti-gravity-root")
+          from engine.policy import default_policy
+          print(default_policy().fingerprint())
+          PY
+          )
+          FP_RS=$(grep -oP 'POLICY_FINGERPRINT: &str = "\K[0-9a-f]{16}' anti-gravity-root/kernel/src/policy.rs)
+          echo "python=$FP_PY rust=$FP_RS"
+          test "$FP_PY" = "$FP_RS"

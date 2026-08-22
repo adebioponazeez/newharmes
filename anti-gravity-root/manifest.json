@@ -1,0 +1,36 @@
+{
+  "name": "anti-gravity-root",
+  "version": "0.1.0",
+  "schema_version": "1.0",
+  "grounding": {
+    "basis": "Verified 2026-08-22 via GitHub REST API and primary sources. No claim is accepted on self-report alone.",
+    "star_data_snapshot": "2026-08-22T00:00:00Z",
+    "max_single_repo_stars": 541980,
+    "repos_over_100k_stars": 125,
+    "sum_top20_star_repos": 6735542,
+    "note": "There is no 200M-star repository. Largest is ~542k stars (codecrafters-io/build-your-own-x). All targets are anchored to real, verified repositories and standards."
+  },
+  "layers": [
+    { "layer": 1, "name": "Kernel-Root", "impl": "anti-gravity-root/kernel/", "verified_by": ["engine tests", "cargo test (CI)"] },
+    { "layer": 2, "name": "Runtime & Execution", "impl": "anti-gravity-root/runtime/", "verified_by": ["scoped workspace creation", "resource-budget guards"] },
+    { "layer": 3, "name": "Agentic Protocols", "impl": "anti-gravity-root/protocols/base/", "verified_by": ["MCP-shaped envelopes", "A2A-shaped task/artifact model"] },
+    { "layer": 4, "name": "Meta-Protocols", "impl": "anti-gravity-root/protocols/meta/", "verified_by": ["contract registry", "evolution + versioned distill hash"] },
+    { "layer": 5, "name": "Factory & Orchestration Engines", "impl": "anti-gravity-root/factories/codegen/", "verified_by": ["event-driven job loop", "manager/specialists/verifier", "budget caps + retries"] },
+    { "layer": 6, "name": "Application & Product Layer", "impl": "anti-gravity-root/factories/agent-factory/", "verified_by": ["pluggable backends (dry-run reference)"] },
+    { "layer": 7, "name": "Meta-Architect & Cross-Workspace", "impl": "anti-gravity-root/factories/meta-factory/ + workspaces/terminus-bridge/", "verified_by": ["multi-workspace sync contract and manifest generation"] }
+  ],
+  "policy": { "file": "anti-gravity-root/kernel/policy.json", "single_source_of_truth": true },
+  "nfr_spec": "anti-gravity-root/docs/NFR-SPEC.md",
+  "kpi_dashboard": "anti-gravity-root/docs/KPI-DASHBOARD.md",
+  "grounding_report": "anti-gravity-root/docs/GROUNDING-REPORT.md",
+  "acceptance_conditions": [
+    "All Python tests green with no third-party runtime dependencies (stdlib only).",
+    "Rust crate has zero external dependencies (std only) and compiles clean in CI.",
+    "Default-deny enforced: unlisted capability is rejected before execution.",
+    "Capability tokens expire; expired tokens are rejected by the scheduler.",
+    "Contract pre/postconditions checked at role boundaries.",
+    "Every job emits an end-to-end trace and metric; secrets are redacted from logs.",
+    "Budget caps abort jobs deterministically (no infinite spend).",
+    "Independent verifier must approve before a job is marked merged."
+  ]
+}

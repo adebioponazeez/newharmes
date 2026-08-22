@@ -1,0 +1,14 @@
+# Generated job workspaces (evidence lives in research/validation-logs/).
+workspaces/project-specific/*
+workspaces/shared/*
+workspaces/terminus-bridge/*
+!workspaces/project-specific/.gitkeep
+!workspaces/shared/.gitkeep
+!workspaces/terminus-bridge/.gitkeep
+
+# Python & Rust build artifacts
+__pycache__/
+*.pyc
+.pytest_cache/
+target/
+Cargo.lock

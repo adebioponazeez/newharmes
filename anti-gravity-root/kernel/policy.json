@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0",
+  "id": "anti-gravity-kernel-policy",
+  "description": "Single source of truth for kernel policy. Parsed by BOTH the Rust kernel (kernel/src/policy.rs) and the Python reference engine (engine/policy.py). Drift between them is a test failure.",
+  "default_deny": true,
+  "capability_ttl_seconds": 900,
+  "max_retries": 3,
+  "retry_backoff_ms": [250, 1000, 4000],
+  "latency_classes": {
+    "HRT": { "priority": 0, "max_ms": 100,   "description": "Hard real-time: interactive/near-real-time" },
+    "SRT": { "priority": 1, "max_ms": 1000,  "description": "Soft real-time: bounded queue work" },
+    "DT":  { "priority": 2, "max_ms": 60000, "description": "Deadline-tolerant: batch/background" }
+  },
+  "roles": {
+    "manager":   { "capabilities": ["kernel.register", "kernel.schedule", "protocol.send", "workspace.read", "plan", "verify", "dispatch", "audit"], "budget": { "tokens": 50000, "cost_usd": 2.00, "wall_ms": 300000 } },
+    "architect": { "capabilities": ["kernel.register", "kernel.schedule", "protocol.send", "workspace.read", "workspace.write.scoped", "design"], "budget": { "tokens": 40000, "cost_usd": 1.50, "wall_ms": 240000 } },
+    "coder":     { "capabilities": ["kernel.register", "kernel.schedule", "protocol.send", "workspace.read", "workspace.write.scoped", "run_tests"], "budget": { "tokens": 60000, "cost_usd": 2.50, "wall_ms": 600000 } },
+    "tester":    { "capabilities": ["kernel.register", "kernel.schedule", "protocol.send", "workspace.read", "run_tests"], "budget": { "tokens": 30000, "cost_usd": 1.00, "wall_ms": 300000 } },
+    "security":  { "capabilities": ["kernel.register", "kernel.schedule", "protocol.send", "workspace.read", "run_tests", "audit"], "budget": { "tokens": 30000, "cost_usd": 1.00, "wall_ms": 300000 } },
+    "verifier":  { "capabilities": ["kernel.register", "kernel.schedule", "protocol.send", "workspace.read", "verify", "run_tests"], "budget": { "tokens": 20000, "cost_usd": 0.75, "wall_ms": 180000 } }
+  },
+  "alignment_rules": {
+    "default": "deny",
+    "allow": ["kernel.register", "kernel.schedule", "protocol.send", "workspace.read", "workspace.write.scoped", "run_tests", "plan", "verify", "dispatch", "audit", "design"],
+    "deny": ["network.external", "secrets.read", "workspace.write.outside_scope", "shell.unsandboxed", "identity.impersonate"]
+  },
+  "audit": { "retention_days": 90, "append_only": true },
+  "ids": {
+    "policy_hash_algorithm": "sha256",
+    "secret_redaction": ["token", "api_key", "password", "authorization"]
+  }
+}

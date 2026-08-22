@@ -1,0 +1,232 @@
+{
+  "run_id": "orchestrator-20260822T092900Z",
+  "policy_fingerprint": "be404cc624df8633",
+  "protocol_hash": "fcd8c617138add0d",
+  "jobs": [
+    {
+      "job_id": "3826bd419dfa",
+      "issue_id": "kernel-v1",
+      "trace_id": "e7aa961ccc7b42f3",
+      "workspace": "workspaces/project-specific/kernel-v1-3826bd419dfa",
+      "status": "merged",
+      "merged": true,
+      "protocol_hash": "fcd8c617138add0d",
+      "budget": {
+        "manager": {
+          "tokens_used": 0,
+          "cost_usd": 0.0,
+          "wall_ms": 0,
+          "breached": false
+        },
+        "architect": {
+          "tokens_used": 800,
+          "cost_usd": 0.02,
+          "wall_ms": 0,
+          "breached": false
+        },
+        "coder": {
+          "tokens_used": 1200,
+          "cost_usd": 0.03,
+          "wall_ms": 0,
+          "breached": false
+        },
+        "tester": {
+          "tokens_used": 600,
+          "cost_usd": 0.01,
+          "wall_ms": 0,
+          "breached": false
+        },
+        "security": {
+          "tokens_used": 400,
+          "cost_usd": 0.01,
+          "wall_ms": 0,
+          "breached": false
+        },
+        "verifier": {
+          "tokens_used": 0,
+          "cost_usd": 0.0,
+          "wall_ms": 0,
+          "breached": false
+        }
+      },
+      "artifacts_written": [
+        "design.md",
+        "src/kernel-v1.py",
+        "tests/test_kernel-v1.py",
+        "SECURITY.md"
+      ],
+      "error": "",
+      "verification": {
+        "ok": true,
+        "checks": {
+          "plan_ok": true,
+          "coder_ok": true,
+          "tests_passed": true,
+          "tester_ran": true,
+          "security_ok": true,
+          "artifacts_present": true
+        },
+        "reason": "all checks passed"
+      }
+    },
+    {
+      "job_id": "2ba636d7e19a",
+      "issue_id": "meta-protocol",
+      "trace_id": "2e883b0afdc04fc6",
+      "workspace": "workspaces/project-specific/meta-protocol-2ba636d7e19a",
+      "status": "merged",
+      "merged": true,
+      "protocol_hash": "fcd8c617138add0d",
+      "budget": {
+        "manager": {
+          "tokens_used": 0,
+          "cost_usd": 0.0,
+          "wall_ms": 0,
+          "breached": false
+        },
+        "architect": {
+          "tokens_used": 800,
+          "cost_usd": 0.02,
+          "wall_ms": 0,
+          "breached": false
+        },
+        "coder": {
+          "tokens_used": 1200,
+          "cost_usd": 0.03,
+          "wall_ms": 0,
+          "breached": false
+        },
+        "tester": {
+          "tokens_used": 600,
+          "cost_usd": 0.01,
+          "wall_ms": 0,
+          "breached": false
+        },
+        "security": {
+          "tokens_used": 400,
+          "cost_usd": 0.01,
+          "wall_ms": 0,
+          "breached": false
+        },
+        "verifier": {
+          "tokens_used": 0,
+          "cost_usd": 0.0,
+          "wall_ms": 0,
+          "breached": false
+        }
+      },
+      "artifacts_written": [
+        "design.md",
+        "src/meta-protocol.py",
+        "tests/test_meta-protocol.py",
+        "SECURITY.md"
+      ],
+      "error": "",
+      "verification": {
+        "ok": true,
+        "checks": {
+          "plan_ok": true,
+          "coder_ok": true,
+          "tests_passed": true,
+          "tester_ran": true,
+          "security_ok": true,
+          "artifacts_present": true
+        },
+        "reason": "all checks passed"
+      }
+    },
+    {
+      "job_id": "9db0974d69f8",
+      "issue_id": "factory-v2",
+      "trace_id": "b34a0ed18a894598",
+      "workspace": "workspaces/project-specific/factory-v2-9db0974d69f8",
+      "status": "merged",
+      "merged": true,
+      "protocol_hash": "fcd8c617138add0d",
+      "budget": {
+        "manager": {
+          "tokens_used": 0,
+          "cost_usd": 0.0,
+          "wall_ms": 0,
+          "breached": false
+        },
+        "architect": {
+          "tokens_used": 800,
+          "cost_usd": 0.02,
+          "wall_ms": 0,
+          "breached": false
+        },
+        "coder": {
+          "tokens_used": 1200,
+          "cost_usd": 0.03,
+          "wall_ms": 0,
+          "breached": false
+        },
+        "tester": {
+          "tokens_used": 600,
+          "cost_usd": 0.01,
+          "wall_ms": 0,
+          "breached": false
+        },
+        "security": {
+          "tokens_used": 400,
+          "cost_usd": 0.01,
+          "wall_ms": 0,
+          "breached": false
+        },
+        "verifier": {
+          "tokens_used": 0,
+          "cost_usd": 0.0,
+          "wall_ms": 0,
+          "breached": false
+        }
+      },
+      "artifacts_written": [
+        "design.md",
+        "src/factory-v2.py",
+        "tests/test_factory-v2.py",
+        "SECURITY.md"
+      ],
+      "error": "",
+      "verification": {
+        "ok": true,
+        "checks": {
+          "plan_ok": true,
+          "coder_ok": true,
+          "tests_passed": true,
+          "tester_ran": true,
+          "security_ok": true,
+          "artifacts_present": true
+        },
+        "reason": "all checks passed"
+      }
+    }
+  ],
+  "metrics": {
+    "counter:factory.jobs.merged": 3,
+    "counter:factory.jobs.started": 3,
+    "counter:kernel.dispatch.total_tokens{agent=2ba636d7e19a:architect}": 800,
+    "counter:kernel.dispatch.total_tokens{agent=2ba636d7e19a:coder}": 1200,
+    "counter:kernel.dispatch.total_tokens{agent=2ba636d7e19a:security}": 400,
+    "counter:kernel.dispatch.total_tokens{agent=2ba636d7e19a:tester}": 600,
+    "counter:kernel.dispatch.total_tokens{agent=3826bd419dfa:architect}": 800,
+    "counter:kernel.dispatch.total_tokens{agent=3826bd419dfa:coder}": 1200,
+    "counter:kernel.dispatch.total_tokens{agent=3826bd419dfa:security}": 400,
+    "counter:kernel.dispatch.total_tokens{agent=3826bd419dfa:tester}": 600,
+    "counter:kernel.dispatch.total_tokens{agent=9db0974d69f8:architect}": 800,
+    "counter:kernel.dispatch.total_tokens{agent=9db0974d69f8:coder}": 1200,
+    "counter:kernel.dispatch.total_tokens{agent=9db0974d69f8:security}": 400,
+    "counter:kernel.dispatch.total_tokens{agent=9db0974d69f8:tester}": 600,
+    "counter:kernel.registrations": 18,
+    "counter:kernel.syscalls.allowed": 12,
+    "histogram:kernel.latency_ms{latency_class=SRT}": {
+      "count": 12,
+      "mean": 0.0,
+      "p50": 0.0,
+      "p95": 0.0,
+      "p99": 0.0,
+      "max": 0.0
+    }
+  },
+  "audit_events": 102
+}

@@ -1,0 +1,20 @@
+[package]
+name = "anti-gravity-kernel"
+version = "0.1.0"
+edition = "2021"
+description = "ApexForge L1 multi-agent kernel: default-deny capabilities, latency-class scheduling, alignment gate, budget caps"
+license = "MIT"
+
+# Zero dependencies on purpose: the kernel core is std-only so it is portable,
+# auditable and trivially vendorable. JSON policy is pinned by hash parity test
+# against the Python reference engine (single source of truth = policy.json).
+[dependencies]
+
+[[bin]]
+name = "anti-gravity-kernel"
+path = "src/main.rs"
+
+[profile.release]
+lto = true
+codegen-units = 1
+panic = "abort"
