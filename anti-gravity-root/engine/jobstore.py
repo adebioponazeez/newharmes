@@ -77,6 +77,8 @@ class JobStore:
         self._conn.execute("PRAGMA busy_timeout=5000")
         self._conn.execute("PRAGMA foreign_keys=ON")
         self.stale_seconds = stale_seconds
+        self._recoveries = 0
+        self._recovery_latency_ms = 0.0
         self.migrate()
 
     def migrate(self) -> None:
@@ -92,18 +94,24 @@ class JobStore:
         """Create or re-enter a job. Returns 'created' or 'resumed'.
 
         A `running` job with a stale heartbeat becomes `orphaned`, allowing
-        the next worker to take over (crash recovery).
+        the next worker to take over (crash recovery).  The detection latency
+        is journaled so MTTR (mean time to recovery) is measurable.
         """
         now = time.time()
         row = self.get(job_id)
         if row is not None:
             if row["status"] in ("running", "pending") and \
                     now - row["updated_at"] > self.stale_seconds:
+                detection_latency = now - row["updated_at"]
                 with self._conn:
                     self._conn.execute(
                         "UPDATE jobs SET status='orphaned', updated_at=? WHERE job_id=?",
                         (now, job_id))
-                self.event(job_id, "job.orphaned", {"reason": "stale heartbeat"})
+                self._recoveries += 1
+                self._recovery_latency_ms = detection_latency * 1000.0
+                self.event(job_id, "job.orphaned",
+                           {"reason": "stale heartbeat",
+                            "detection_latency_s": round(detection_latency, 3)})
                 return "resumed"
             with self._conn:
                 self._conn.execute(
@@ -117,6 +125,15 @@ class JobStore:
                 (job_id, issue_id, status, trace_id, 0, now, now))
         self.event(job_id, "job.created", {"issue_id": issue_id})
         return "created"
+
+    # -- reliability metrics -------------------------------------------------
+    @property
+    def recoveries(self) -> int:
+        return self._recoveries
+
+    @property
+    def recovery_latency_ms(self) -> float:
+        return self._recovery_latency_ms
 
     def finish(self, job_id: str, status: str, payload: dict[str, Any]) -> None:
         with self._conn:
@@ -181,7 +198,9 @@ class JobStore:
             "SELECT status, COUNT(*) FROM jobs GROUP BY status").fetchall())
         return {"jobs": sum(counts.values()), "by_status": counts,
                 "events": self._conn.execute(
-                    "SELECT COUNT(*) FROM events").fetchone()[0]}
+                    "SELECT COUNT(*) FROM events").fetchone()[0],
+                "recoveries": self._recoveries,
+                "recovery_latency_ms": round(self._recovery_latency_ms, 2)}
 
     def close(self) -> None:
         self._conn.close()

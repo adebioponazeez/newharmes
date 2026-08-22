@@ -404,6 +404,9 @@ class SoftwareFactory:
         (workspace / "job-report.json").write_text(
             json.dumps(report.to_dict(), indent=2) + "\n", encoding="utf-8")
         self._jobs[job_id] = report
+        duration_ms = round((time.time() - report.started_at) * 1000, 2)
+        self.metrics.observe("factory.job.duration_ms", duration_ms,
+                             labels={"status": status})
         if self.store is not None:
             try:
                 self.store.finish(job_id, status, report.to_dict())
