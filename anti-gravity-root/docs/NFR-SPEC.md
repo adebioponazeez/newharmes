@@ -40,6 +40,10 @@ that proves it. An NFR without a gate is a wish; these are gates.
 | NFR-REL-06 | Reliability | External judge can veto merge | Judge (`consensus_judge` or any callable) verdict ANDs with verifier; rejection => `verification_failed` with votes+reasons recorded | `test_factory_external_judge_blocks_merge`, `test_factory_consensus_judge_hook` |
 | NFR-OBS-05 | Observability | Distributional drift + Goodhart signals visible | JSD-based drift monitor and success-jump-without-evidence detector return structured warnings; judge reasons auditable | `test_drift_monitor_warmup_then_detection`, `test_goodhart_detector_flags_jump_without_knowledge` |
 | NFR-MAIN-04 | Maintainability | Vector-search seam without ML lock-in | Deterministic hashing vectorizer (stdlib) with cosine ranking; swappable embedder; keyword fallback | `test_vectors.py` (5 tests) |
+| NFR-GOV-05 | Governance | Human review survives restarts | Evolution candidates persist (blueprint included) to a JSON ledger; approve/reject via HTTP UI; only `approved` can be applied | `test_register_persists_across_instances_and_carries_blueprint`, `test_review_via_http_route` |
+| NFR-COMP-03 | Interop | A2A discovery over HTTP | `GET /.well-known/agent-card` + `GET /agents/<role>` serve protocolVersion 0.3.0 cards | `test_a2a_discovery_endpoints`, `test_full_http_smoke_via_real_socket` |
+| NFR-OBS-06 | Observability | External judge fail-closed | Any transport/parse failure => approved=False with structured reason; no silent pass on judge outage | `test_http_judge_fail_closed_on_transport_error`, `test_http_judge_fail_closed_on_bad_shape` |
+| NFR-PERF-02 | Performance | Control plane overhead bounded | Dashboard/API respond <100ms on localhost; body cap 64KB; no external assets | smoke test + `test_full_http_smoke_via_real_socket` |
 
 ## Risk register (things we knowingly did NOT claim)
 

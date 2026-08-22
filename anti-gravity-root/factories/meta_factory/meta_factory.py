@@ -41,6 +41,7 @@ from factories.meta_factory.terminus_bridge import TerminusBridge
 from observability.metrics import Metrics
 from observability.traces import Tracer
 from protocols.meta.evolution import EvolutionCandidate, ProtocolEvolutionGate
+from protocols.meta.registry import EvolutionRegistry
 
 MAX_DEPTH = 3
 MAX_FANOUT = 4
@@ -105,6 +106,7 @@ class MetaFactory:
         tracer: Tracer | None = None,
         max_depth: int = MAX_DEPTH,
         max_fanout: int = MAX_FANOUT,
+        registry: EvolutionRegistry | None = None,
     ) -> None:
         self.root = Path(root).resolve()
         self.backend = backend or DryRunBackend()
@@ -114,6 +116,10 @@ class MetaFactory:
         self.bridge = bridge or TerminusBridge(root=self.root / "terminus-bridge", tracer=self.tracer)
         self.max_depth = max_depth
         self.max_fanout = max_fanout
+        # Shared, persistent evolution ledger: survives restarts and is the
+        # source for the human-review Terminus control plane.
+        self.registry = registry or EvolutionRegistry(
+            self.root / "terminus-bridge" / "evolution-ledger.json")
 
     async def run(
         self,
@@ -143,7 +149,7 @@ class MetaFactory:
             metrics=self.metrics,
         )
         gate = ProtocolEvolutionGate(meta=factory.meta, tracer=self.tracer,
-                                     metrics=self.metrics)
+                                     metrics=self.metrics, registry=self.registry)
 
         # Knowledge-centric seeding: read distilled lessons before the run.
         seeds = self.knowledge.search(f"{issue_id} {issue.get('desc', '')}", top_k=3)
@@ -245,6 +251,7 @@ class MetaFactory:
             tracer=self.tracer,
             max_depth=self.max_depth,
             max_fanout=self.max_fanout,
+            registry=self.registry,
         )
         return await child.run(issue, depth=depth, chain=chain, reviewer=reviewer)
 

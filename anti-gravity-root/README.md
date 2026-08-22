@@ -1,9 +1,11 @@
 # ApexForge L12 Ultra — Anti-Gravity Terminus (7-Layer Grounded Mode)
 
-**Status: L12 complete** — v1 + v2 + v3 all implemented and tested (87/87).
-L12 = every architectural layer *plus* the full roadmap: gated protocol
-evolution, knowledge layer, recursive meta-factory, Terminus cross-workspace
-sync, topology engine, and a measured scale harness.
+**Status: L12 complete** — v1 + v2 + v3 all implemented and tested (126/126),
+plus the production hooks: real MCP transport, external judges, and a
+human-review Terminus control plane. L12 = every architectural layer *plus*
+the full roadmap: gated protocol evolution, knowledge layer, recursive
+meta-factory, Terminus cross-workspace sync, topology engine, and a measured
+scale harness.
 
 An executable, **grounded** implementation of the multi-agent kernel +
 meta-protocol + software factory ecosystem, built against *verified* repos,
@@ -34,10 +36,12 @@ graph TD
 
 ```bash
 cd anti-gravity-root
-./scripts/init-anti-gravity.sh          # scaffold + seed + validate (87 tests)
+./scripts/init-anti-gravity.sh          # scaffold + seed + validate (126 tests)
 python3 scripts/factory-orchestrator.py --jobs jobs.json    # run a batch
 python3 scripts/factory-orchestrator.py --meta --jobs jobs.json  # recursive (L7)
 python3 scripts/factory-orchestrator.py --backend mcp --jobs jobs.json  # REAL MCP wire
+python3 scripts/factory-orchestrator.py --judge rule --jobs jobs.json   # external judge gate
+python3 scripts/factory-orchestrator.py --serve --port 8765  # Terminus control plane
 python3 scripts/factory-orchestrator.py --topology swarm     # topology simulation
 python3 scripts/scale-run.py --jobs 120 --workspaces 4 --concurrency 12  # L12 scale
 cat research/validation-logs/run-*.json  # evidence: protocol hash + KPIs
@@ -45,6 +49,16 @@ cat research/validation-logs/run-*.json  # evidence: protocol hash + KPIs
 
 No `pip install` needed — the test runner is stdlib (`python3 tests/run_all.py`).
 `pytest` works too if you have it.
+
+**Terminus control plane (human review):** every `--meta` run writes evolution
+candidates to `workspaces/terminus-bridge/evolution-ledger.json`. `--serve`
+opens a dashboard where a human approve/reject button decides each candidate
+(NFR-GOV-01): nothing is activated without it.
+
+- `GET /` — dashboard of pending candidates
+- `POST /api/evolution/<id>/review` — `{"approve": true, "reviewer": "...", "notes": "..."}`
+- `GET /.well-known/agent-card` — A2A discovery (protocolVersion 0.3.0)
+- `GET /agents/<role>` — single AgentCard per role
 
 ## What's inside
 
@@ -62,15 +76,17 @@ anti-gravity-root/
 ├── factories/
 │   ├── codegen/             L5/6  SoftwareFactory + DryRunBackend + McpFactoryBackend
 │   ├── agent_factory/       L6  role specs -> kernel-minted agent teams
-│   └── meta_factory/        L7  MetaFactory (bounded recursion) + TerminusBridge
+│   └── meta_factory/        L7  MetaFactory + TerminusBridge + TerminusControl
+│                                    (human-review dashboard over HTTP, stdlib)
 ├── protocols/
 │   ├── base/mcp_stdio.py    L3  real MCP stdio transport (JSON-RPC 2.0, stdlib-only)
-│   └── verification/judges.py   consensus judges, JSD drift, Goodhart signals
+│   ├── meta/registry.py     L4  persistent evolution ledger (blueprint-carrying)
+│   └── verification/        judges (+RuleJudge, +OpenAICompatibleJudge fail-closed)
 ├── engine/vectors.py        deterministic hashing vectorizer (vector-search seam)
 ├── observability/           traces (redaction) + metrics (p50/p95/p99)
-├── scripts/                 init, orchestrator (+--meta/--topology/--backend mcp),
-│                            scale-run, bench, demo_mcp_server (reference MCP server)
-├── tests/                   109 tests, stdlib runner, failure injection
+├── scripts/                 init, orchestrator (--meta/--topology/--backend/--judge/--serve),
+│                            scale-run, bench, demo_mcp_server
+├── tests/                   126 tests, stdlib runner, failure injection
 ├── docs/                    GROUNDING-REPORT, NFR-SPEC, KPI-DASHBOARD, ARCHITECTURE
 └── research/                star-data.json (GitHub REST snapshot) + run/scale logs
 ```
@@ -91,18 +107,19 @@ anti-gravity-root/
 | L7 Terminus | blueprint export/import + conflicts | `test_export_import_roundtrip`, `test_bridge_conflict_detected_and_resolved` |
 | L7 Meta-Factory | bounded recursive factories | `test_meta_factory.py` (depth/fanout/cycle/isolation) |
 | L3 MCP transport | `protocols/base/mcp_stdio.py` + `scripts/demo_mcp_server.py` | `test_mcp.py`: end-to-end factory **over real MCP stdio** (init/tools/call), retries, meta-factory |
-| Verification judges | `protocols/verification/judges.py` | `test_judges.py`: consensus, JSD drift, Goodhart, judge gate in factory |
+| Verification judges | `protocols/verification/judges.py` + `http_judge.py` | `test_judges.py`, `test_http_judge.py`: consensus, JSD drift, Goodhart, fail-closed HTTP judge |
 | Vector search | `engine/vectors.py` | `test_vectors.py`: deterministic ranking, fallback |
+| Evolution registry + control plane | `protocols/meta/registry.py`, `factories/meta_factory/terminus_http.py` | `test_registry_http.py`: persistence, HTTP review, A2A discovery, real-socket smoke |
 | L12 Scale | `scripts/scale-run.py` | measured ~800 jobs/s, 0 denied, 20/20 topologies |
 
 ## Non-functional requirements & KPIs
 
-- `docs/NFR-SPEC.md` — 22 measurable NFRs, each with a gate test
-  (security, reliability, performance, observability, testability,
-  maintainability, portability, governance, cost).
-- `docs/KPI-DASHBOARD.md` — instrumented KPIs with a **real baseline**
-  (3/3 jobs merged, 0 aborted, 50/50 tests green, 10k-agent probe at
-  70k reg/s / 50k dispatch/s, 0 denied syscalls).
+- `docs/NFR-SPEC.md` — measurable NFRs (security, reliability, performance,
+  observability, testability, maintainability, portability, governance, cost),
+  each with a gate test.
+- `docs/KPI-DASHBOARD.md` — instrumented KPIs with **real measured baselines**
+  (scale harness ~800 jobs/s, 126/126 tests, 0 denied syscalls across 720
+  dispatches, 5/5 topologies, 4/4 Terminus syncs).
 
 ## Honest engineering (what we did NOT claim)
 
@@ -125,9 +142,12 @@ anti-gravity-root/
   multi-workspace sync (conflict-aware)
 - **v3 ✅** bounded recursive meta-factory (factories spawning factories) +
   topology engine + measured scale harness
-- **Next (continuous):** live MCP/A2A backend behind `FactoryBackend`; external
-  LLM judge for verifier; human review UI for evolution candidates; persist
-  knowledge to a real vector store (the seam is already `KnowledgeStore.search`).
+- **Production hooks ✅** real MCP stdio transport, external judges
+  (rule + OpenAI-compatible, fail-closed), persistent human-review control
+  plane, A2A discovery over HTTP
+- **Next (continuous):** wire the HTTP judge to a real model endpoint
+  (`AG_JUDGE_BASE_URL`), put the control plane behind auth/reverse proxy,
+  swap the vectorizer for production embeddings.
 
 ## License
 

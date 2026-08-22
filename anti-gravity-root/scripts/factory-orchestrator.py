@@ -29,6 +29,22 @@ sys.path.insert(0, str(ROOT))
 from factories.codegen.software_factory import SoftwareFactory  # noqa: E402
 
 
+def _make_judge(args: argparse.Namespace):
+    if args.judge == "none":
+        return None
+    if args.judge == "rule":
+        from protocols.verification.http_judge import RuleJudge
+        return RuleJudge()
+    if args.judge == "http":
+        from protocols.verification.http_judge import OpenAICompatibleJudge
+        if not __import__("os").environ.get("AG_JUDGE_BASE_URL"):
+            print("[judge] --judge http requires AG_JUDGE_BASE_URL "
+                  "(OpenAI-compatible endpoint)", file=sys.stderr)
+            return None
+        return OpenAICompatibleJudge()
+    return None
+
+
 async def _make_backend(args: argparse.Namespace):
     """Backend seam: dry reference or a real MCP stdio server."""
     if args.backend == "mcp":
@@ -55,7 +71,12 @@ async def execute(args: argparse.Namespace, jobs: list[dict], backend, client) -
         return 0
 
     from factories.codegen.software_factory import DryRunBackend
-    factory = SoftwareFactory(root=args.root, backend=backend or DryRunBackend())
+    judge = _make_judge(args)
+    factory = SoftwareFactory(root=args.root, backend=backend or DryRunBackend(),
+                              judge=judge)
+
+    if judge is not None:
+        print(f"[judge] external gate enabled: {type(judge).__name__}", flush=True)
     reports = []
     for job in jobs:
         report = await factory.run_job(job)
@@ -99,10 +120,20 @@ def main() -> int:
                     help="backend seam (dry = deterministic reference)")
     ap.add_argument("--mcp-cmd", default="python3 scripts/demo_mcp_server.py",
                     help="MCP server command (stdio transport)")
+    ap.add_argument("--judge", choices=["none", "rule", "http"], default="none",
+                    help="external judge gate (rule = offline deterministic; "
+                         "http = OpenAI-compatible, fail-closed)")
+    ap.add_argument("--serve", action="store_true",
+                    help="serve the Terminus human-review control plane")
+    ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--topology", choices=["supervisor", "hierarchical", "swarm",
                                            "pipeline", "consensus"],
                     help="run a single topology simulation")
     args = ap.parse_args()
+
+    if args.serve:
+        from factories.meta_factory.terminus_http import serve_control
+        return serve_control(args.port)
 
     if args.topology:
         from protocols.orchestration.topologies import (

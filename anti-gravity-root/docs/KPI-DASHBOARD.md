@@ -24,6 +24,9 @@ orchestrator`) and recorded in `research/validation-logs/run-*.json`.
 | KPI-16 | Coverage of security gates | NFR-SEC tests / all NFR-SEC | 100% | test suite |
 | KPI-17 | Judge gate rate | jobs where judge approved / started | documented; judges are advisory to verifier verdict | `factory.judge.approved/rejected` metrics |
 | KPI-18 | MCP round-trip integrity | factory jobs completed over real MCP transport / attempted | 100% | `test_mcp.py` + orchestrator `--backend mcp` |
+| KPI-19 | Human review coverage | evolution decisions made / candidates proposed | trend up to 100%; dashboard enables it | `TerminusControl` + `evolution-ledger.json` |
+| KPI-20 | Judge fail-closed rate | approved=false on judge outage / judge invocations | 100% | `test_http_judge_fail_closed_on_*` |
+| KPI-21 | Control-plane availability | dashboard/API respond in smoke test + real-socket E2E | 100% | `test_full_http_smoke_via_real_socket` |
 
 ## Baseline from an actual run (this repository, 2026-08-22)
 
@@ -65,8 +68,9 @@ Source: `research/validation-logs/scale-*.json` (reproduce: `python3 scripts/sca
 | Topologies | supervisor/hierarchical/swarm/pipeline/consensus: **20/20 runs passed**, 100 kernel-gated executions |
 | Evolution gate | pending candidates only promote via explicit approve (10/10 gate tests) |
 | Recursion | depth cap + fanout cap + cycle detection exercised (6/6 meta-factory tests) |
-| Tests | **109/109 green** (was 50/50 at v1, 87/87 at L12, now +MCP +judges +vectors) |
+| Tests | **126/126 green** (was 50/50 at v1, 87/87 at L12, 109/109 with MCP+judges+vectors) |
 | MCP production hook | full factory + recursive meta-factory ran over **real MCP stdio** (3/3 merged, 0 denied) |
+| Control plane | live preview served; 3 candidates proposed → 1 activated via **human HTTP review**; A2A card served (0.3.0) |
 
 ## Honest indicator limits
 

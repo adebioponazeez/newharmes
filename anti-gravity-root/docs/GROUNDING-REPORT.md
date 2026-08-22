@@ -48,6 +48,8 @@ interoperability standards (MCP, A2A), not to an imaginary 200M-star repo.
 | 19 | Recursive self-improvement / factories spawning factories | ✅⚠️ | **arXiv:2607.05297** MetaSkill-Evolve (Jul 2026): recursion is **bounded** and the improvement operator is a first-class object. We implement bounded recursion (depth 3, fanout 4, cycle detection) — unbounded RSI is not a production pattern yet |
 | 20 | Real MCP transport (not just shaped messages) | ✅ | Implemented the actual MCP stdio wire format (JSON-RPC 2.0, `initialize` 2025-11-25, `tools/list`, `tools/call`) with an in-repo reference server. The factory now runs end-to-end **over the protocol** — tests exercise the real transport, not a mock |
 | 21 | Consensus judges / drift monitoring | ⚠️ patterns, ✅ machinery | Qualixar OS + AgentAssert describe judge pipelines and Goodhart/drift detection. Their *metrics* are self-reported and excluded; we implement the machinery (majority consensus, JSD drift, Goodhart-style signal) as deterministic tested code |
+| 22 | Human-in-the-loop evolution review | ✅ practice | Persistent candidate ledger + HTTP control plane; only an explicit human approve can activate a candidate (NFR-GOV-01). Aligned with governance guidance that self-modifying agent systems require review gates |
+| 23 | A2A discovery over HTTP | ✅ convention | `/.well-known/agent-card` (protocolVersion 0.3.0) served by the control plane, per the A2A AgentCard discovery convention |
 
 ## 3. What we built instead of vague claims
 

@@ -73,14 +73,10 @@ def test_auto_review_policy_gate():
 def test_evolution_never_mutates_protocol_itself():
     meta, gate = _gate()
     version_before = meta.version
-    gate.propose(label="v1")
+    candidate = gate.propose(label="v1")
     assert meta.version == version_before  # snapshot only, no silent mutation
-    gate.review(gate.candidates["ev-" + _first_hash(gate) + "-1"].candidate_id, approve=True)
+    gate.review(candidate.candidate_id, approve=True)
     assert meta.version == version_before
-
-
-def _first_hash(gate: ProtocolEvolutionGate) -> str:
-    return next(iter(gate.candidates)).removeprefix("ev-")[:16]
 
 
 def test_ledger_export_roundtrip():

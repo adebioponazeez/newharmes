@@ -1,6 +1,6 @@
 {
   "name": "anti-gravity-root",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "schema_version": "1.0",
   "grounding": {
     "basis": "Verified 2026-08-22 via GitHub REST API and primary sources. No claim is accepted on self-report alone.",
@@ -171,6 +171,30 @@
       "verified_by": [
         "test_vectors.py (5 tests): deterministic ranking, fallback"
       ]
+    },
+    {
+      "layer": "L4+",
+      "name": "Persistent Evolution Registry",
+      "impl": "protocols/meta/registry.py",
+      "verified_by": [
+        "test_registry_http.py: persistence, review-only-approve, gate mirror"
+      ]
+    },
+    {
+      "layer": "L7",
+      "name": "Terminus Control Plane",
+      "impl": "factories/meta_factory/terminus_http.py + scripts/serve-terminus.py",
+      "verified_by": [
+        "test_registry_http.py: dashboard, HTTP review, A2A, real-socket smoke"
+      ]
+    },
+    {
+      "layer": "L6+",
+      "name": "External Judges",
+      "impl": "protocols/verification/http_judge.py",
+      "verified_by": [
+        "test_http_judge.py: RuleJudge, OpenAI-compatible fail-closed, stub server"
+      ]
     }
   ],
   "policy": {
@@ -197,7 +221,7 @@
     "Judge/drift/Goodhart signals must be structured and auditable.",
     "Vector search must be deterministic without external model dependencies."
   ],
-  "status": "L12 complete: v1 + v2 + v3 (kernel+protocols+factory / meta-protocol evolution+Terminus sync / recursive meta-factory+knowledge layer+scale harness)",
+  "status": "L12 + production hooks: real MCP transport, external judges, persistent human-review control plane, A2A discovery over HTTP",
   "roadmap": {
     "v1": {
       "status": "complete",

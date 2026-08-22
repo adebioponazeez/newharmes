@@ -63,16 +63,24 @@ class EvolutionCandidate:
 
 
 class ProtocolEvolutionGate:
-    """Turns protocol snapshots into reviewable candidates (no silent mutation)."""
+    """Turns protocol snapshots into reviewable candidates (no silent mutation).
+
+    `registry` (optional, persistent) mirrors every propose/review decision
+    with the full blueprint payload so the human-review dashboard can review
+    candidates after the run has ended.  Without a registry the gate remains a
+    pure in-process policy gate.
+    """
 
     def __init__(self, meta: MetaProtocol, tracer: Tracer | None = None,
-                 metrics: Metrics | None = None) -> None:
+                 metrics: Metrics | None = None, registry: Any = None) -> None:
         self.meta = meta
         self.tracer = tracer or Tracer()
         self.metrics = metrics or Metrics()
+        self.registry = registry
         self.candidates: dict[str, EvolutionCandidate] = {}
         self._active_hash: str | None = None
         self._seq = 0
+        self._registry_map: dict[str, str] = {}
 
     # -- lifecycle ----------------------------------------------------------
     def propose(self, label: str = "", source: str = "meta-factory") -> EvolutionCandidate:
@@ -90,6 +98,9 @@ class ProtocolEvolutionGate:
             proposed_at=time.time(),
         )
         self.candidates[candidate.candidate_id] = candidate
+        if self.registry is not None:
+            registry_candidate = self.registry.propose(self.meta, label=label, source=source)
+            self._registry_map[candidate.candidate_id] = registry_candidate.candidate_id
         self.metrics.inc("protocol.evolution.proposals")
         self.tracer.emit("protocol.evolution.propose",
                          candidate_id=candidate.candidate_id,
@@ -124,6 +135,9 @@ class ProtocolEvolutionGate:
             self.metrics.inc("protocol.evolution.approved")
         else:
             self.metrics.inc("protocol.evolution.rejected")
+        if self.registry is not None and candidate_id in self._registry_map:
+            self.registry.review(self._registry_map[candidate_id], approve,
+                                 reviewer=reviewer, notes=notes)
         self.tracer.emit("protocol.evolution.review",
                          candidate_id=candidate_id, approve=approve,
                          reviewer=reviewer, notes=notes,

@@ -120,6 +120,22 @@ The backend returns `{ok, tokens, cost_usd, artifacts{relpath: content}, …}`;
 the factory enforces policy, budgets and path confinement around it.  The
 judge verdict ANDs with the verifier; drift/Goodhart warnings are traceable.
 
+## Terminus control plane (human review, L7+)
+
+```
+--meta run ──▶ EvolutionRegistry (persistent ledger, blueprint included)
+                    │  GET /            HTML dashboard (approve/reject)
+                    │  POST /api/evolution/<id>/review
+                    ▼
+              candidates: pending ─▶ approved (human) ─▶ apply into protocol
+                              └─▶ rejected (no path back)
+```
+
+Served by `factories/meta_factory/terminus_http.py` (stdlib HTTP, no deps);
+state is shared with the factory via `workspaces/terminus-bridge/evolution-ledger.json`,
+so candidates survive restarts and can be reviewed after the run.  The same
+server exposes A2A discovery (`/.well-known/agent-card`, `/agents/<role>`).
+
 ## Verification stack (defense in depth)
 
 1. Kernel gate (default-deny, budgets, audit) — every agent.
