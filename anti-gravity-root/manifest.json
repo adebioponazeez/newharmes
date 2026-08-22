@@ -1,6 +1,6 @@
 {
   "name": "anti-gravity-root",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "schema_version": "1.0",
   "grounding": {
     "basis": "Verified 2026-08-22 via GitHub REST API and primary sources. No claim is accepted on self-report alone.",
@@ -221,7 +221,7 @@
     "Judge/drift/Goodhart signals must be structured and auditable.",
     "Vector search must be deterministic without external model dependencies."
   ],
-  "status": "L12 + production hooks: real MCP transport, external judges, persistent human-review control plane, A2A discovery over HTTP",
+  "status": "L12 + production hooks + real-time production-grade eval (21/21 executable checks PASS)",
   "roadmap": {
     "v1": {
       "status": "complete",
@@ -236,5 +236,12 @@
       "what": "bounded recursive meta-factory (factories spawning factories) + topology engine + scale harness"
     },
     "l12_total": "All layers implemented, 87/87 tests green, measured scale baseline captured in docs/KPI-DASHBOARD.md"
+  },
+  "eval": {
+    "command": "python3 scripts/eval-production.py --full",
+    "profile": "full",
+    "report": "research/validation-logs/prod-eval-20260822T120621Z.json",
+    "score": "21/21 PASS (Rust SKIP -> CI)",
+    "ci": "eval-production.py --quick in .github/workflows/ci.yml"
   }
 }

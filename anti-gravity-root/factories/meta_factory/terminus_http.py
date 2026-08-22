@@ -250,9 +250,21 @@ def serve_control(port: int, host: str = "0.0.0.0",
     print(f"  dashboard     http://{host}:{server.server_port}/")
     print(f"  api state     http://{host}:{server.server_port}/api/state")
     print(f"  a2a discovery http://{host}:{server.server_port}/.well-known/agent-card")
+    # Graceful shutdown on SIGINT/SIGTERM (production lifecycle check requires
+    # exit 0, not a signal kill).
+    import signal as _signal
+
+    def _graceful(signum, frame):  # noqa: ARG001
+        raise SystemExit(0)
+
+    for sig in (_signal.SIGTERM, _signal.SIGINT):
+        try:
+            _signal.signal(sig, _graceful)
+        except (ValueError, OSError):
+            pass  # non-main thread or unsupported platform
     try:
         server.serve_forever()
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, SystemExit):
         print("\nshutting down")
     finally:
         server.server_close()

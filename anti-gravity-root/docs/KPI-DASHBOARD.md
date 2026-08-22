@@ -72,6 +72,27 @@ Source: `research/validation-logs/scale-*.json` (reproduce: `python3 scripts/sca
 | MCP production hook | full factory + recursive meta-factory ran over **real MCP stdio** (3/3 merged, 0 denied) |
 | Control plane | live preview served; 3 candidates proposed → 1 activated via **human HTTP review**; A2A card served (0.3.0) |
 
+## Production-grade evaluation (real-time, 2026-08-22)
+
+Source: `research/validation-logs/prod-eval-20260822T120621Z.json` (+ `.md`),
+reproduce: `python3 scripts/eval-production.py --full`.
+
+| Category | Result |
+|---|---|
+| ENV / static health | python 3.11, 19 modules import, Rust/Python policy fingerprint **identical** |
+| Test suite | **126/126 passed** (0 failed) |
+| Security | 6 roles × 17 ops default-deny matrix **0 violations**; expired/revoked/deny-list rejected; traversal aborted; budget breach terminal; **0 secret leaks** |
+| Reliability | Clean soak **200/200 merged**, 0 denied, idempotent. Chaos soak (10% transient + 5% verify fail): 190 merged / 10 verification_failed, 16 retries, **started == terminal**, traces complete |
+| Performance | kernel **70,244 reg/s**, **52,263 dispatch/s**, p50/p95 < 1ms, 0 denied |
+| Scale | **838.8 jobs/s** across 4 workspaces @ concurrency 16; 200/200 merged; 0 denied; 5/5 topologies; 4/4 sync |
+| Interop | Real MCP stdio: handshake + 3 tools + full factory job merged (avg **0.45ms** RTT). Real HTTP control plane: dashboard 1.8ms, state 1.1ms, A2A 1.1ms, review 1.4ms; SIGTERM → **exit 0** |
+| Governance | approve→apply, reject blocked, restart-safe; depth cap + cycle containment; Terminus conflict→block→resolve |
+| Observability | 2/2 jobs, 8/8 specialists traced; 8/8 syscalls audited; **0 missing trace IDs** |
+| External | live GitHub star refresh (langgraph 40,223★ verified) |
+
+**Score: 21/21 executable checks PASS (100%)** — the only SKIP is the Rust
+ crate (`cargo` not in this sandbox; `cargo test + clippy + parity` run in CI).
+
 ## Honest indicator limits
 
 - These are **system** KPIs. Model-quality KPIs (defect rate of generated code

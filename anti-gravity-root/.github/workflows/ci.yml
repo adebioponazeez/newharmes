@@ -23,6 +23,8 @@ jobs:
         run: python3 anti-gravity-root/scripts/scale-run.py --jobs 60 --workspaces 2 --concurrency 8 --ms 0.2
       - name: L7 recursive meta-factory smoke
         run: python3 anti-gravity-root/scripts/factory-orchestrator.py --meta --jobs anti-gravity-root/jobs.json >/dev/null
+      - name: Production-grade evaluation (quick profile)
+        run: python3 anti-gravity-root/scripts/eval-production.py --quick --no-external
 
   rust-kernel:
     runs-on: ubuntu-latest
